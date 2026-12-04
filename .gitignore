@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+private/
+*.pem
+*.key
+coverage/
+.vercel/
