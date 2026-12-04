@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS public.calendar_player_prefs(user_id text NOT NULL CHECK(user_id IN ('owner','guest')),kind text NOT NULL CHECK(kind IN ('music','video')),config jsonb NOT NULL,PRIMARY KEY(user_id,kind));
+ALTER TABLE public.calendar_player_prefs ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE ON public.calendar_player_prefs TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='calendar_player_prefs' AND policyname='own_player') THEN CREATE POLICY own_player ON public.calendar_player_prefs TO calendar_entry_runtime USING(user_id=current_setting('app.calendar_user',true)) WITH CHECK(user_id=current_setting('app.calendar_user',true)); END IF; END $$;

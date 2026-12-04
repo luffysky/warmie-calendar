@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {playerDefaults,validatePlayer} from '../lib/player-prefs.js';test('valid preferences',()=>{assert.ok(validatePlayer(playerDefaults()));assert.equal(validatePlayer({...playerDefaults(),volume:2}),false);assert.equal(validatePlayer({...playerDefaults(),lists:[{id:'invalid',name:'a',tracks:[]}]}),false)});
