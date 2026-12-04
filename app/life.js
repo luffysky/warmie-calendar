@@ -3,8 +3,8 @@ import {useState,useEffect} from 'react';
 const tabs=[['event','行程'],['todo','待办'],['journal','日记'],['mood','心情'],['habit','习惯'],['expense','支出'],['income','收入'],['goal','存钱目标']];
 const moods=[['happy','开心'],['calm','平静'],['tired','疲惫'],['sad','难过'],['angry','生气']];
 const money=n=>'¥'+(n/100).toFixed(2);
-export default function Life({day}){
- const [entries,setEntries]=useState([]),[kind,setKind]=useState('event'),[title,setTitle]=useState(''),[note,setNote]=useState(''),[amount,setAmount]=useState(''),[mood,setMood]=useState('calm'),[time,setTime]=useState(''),[editing,setEditing]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[loaded,setLoaded]=useState(false);
+export default function Life({day,initialKind='event'}){
+ const [entries,setEntries]=useState([]),[kind,setKind]=useState(initialKind),[title,setTitle]=useState(''),[note,setNote]=useState(''),[amount,setAmount]=useState(''),[mood,setMood]=useState('calm'),[time,setTime]=useState(''),[editing,setEditing]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[loaded,setLoaded]=useState(false);
  const financial=['expense','income','goal'].includes(kind);
  useEffect(()=>{let alive=true;fetch('/api/entries?day='+day,{cache:'no-store'}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error);if(alive){setEntries(j.entries);setLoaded(true)}}).catch(e=>{if(alive)setError(e.message)});return()=>{alive=false}},[day]);
  function reset(){setTitle('');setNote('');setAmount('');setTime('');setEditing(null)}
