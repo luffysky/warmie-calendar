@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS public.calendar_layout_presets(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text NOT NULL CHECK(user_id IN ('owner','guest')),name text NOT NULL CHECK(char_length(name) BETWEEN 1 AND 60),config jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),archived_at timestamptz);
+ALTER TABLE public.calendar_layout_presets ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE ON public.calendar_layout_presets TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='calendar_layout_presets' AND policyname='own_layout_presets') THEN CREATE POLICY own_layout_presets ON public.calendar_layout_presets TO calendar_entry_runtime USING(user_id=current_setting('app.calendar_user',true)) WITH CHECK(user_id=current_setting('app.calendar_user',true)); END IF; END $$;
+CREATE INDEX IF NOT EXISTS calendar_layout_presets_user_idx ON public.calendar_layout_presets(user_id,updated_at DESC) WHERE archived_at IS NULL;
