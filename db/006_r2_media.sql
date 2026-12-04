@@ -1,0 +1,6 @@
+ALTER TABLE public.calendar_media ADD COLUMN IF NOT EXISTS object_key text, ADD COLUMN IF NOT EXISTS byte_size bigint;
+ALTER TABLE public.calendar_media ALTER COLUMN content DROP NOT NULL;
+ALTER TABLE public.calendar_media DROP CONSTRAINT IF EXISTS calendar_media_storage_check, DROP CONSTRAINT IF EXISTS calendar_media_kind_check, DROP CONSTRAINT IF EXISTS calendar_media_mime_check;
+ALTER TABLE public.calendar_media ALTER COLUMN byte_size TYPE bigint, ADD COLUMN IF NOT EXISTS upload_id text, ADD COLUMN IF NOT EXISTS upload_state text NOT NULL DEFAULT 'ready', ADD COLUMN IF NOT EXISTS original_name text;
+ALTER TABLE public.calendar_media ADD CONSTRAINT calendar_media_storage_check CHECK ((object_key IS NULL AND content IS NOT NULL AND byte_size IS NULL AND upload_state='ready') OR (object_key IS NOT NULL AND content IS NULL AND byte_size BETWEEN 1 AND 5492189429760 AND object_key ~ '^timebox/media/[0-9a-f-]{36}$'));
+ALTER TABLE public.calendar_media ADD CONSTRAINT calendar_media_kind_check CHECK (kind IN ('character','wallpaper','scene','image','music','video')), ADD CONSTRAINT calendar_media_mime_check CHECK (mime ~ '^(image|audio|video)/[A-Za-z0-9.+_-]+$'), ADD CONSTRAINT calendar_media_upload_state_check CHECK (upload_state IN ('uploading','ready','cancelled') AND (upload_state='ready' OR NOT published));

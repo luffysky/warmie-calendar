@@ -17,6 +17,8 @@
     "@neondatabase/serverless": "^1.0.0",
     "@tsparticles/react": "^3.0.0",
     "@tsparticles/slim": "^3.0.0",
-    "@tsparticles/engine": "^3.0.0"
+    "@tsparticles/engine": "^3.0.0",
+    "@aws-sdk/client-s3": "^3.0.0",
+    "@aws-sdk/s3-request-presigner": "^3.0.0"
   }
 }
