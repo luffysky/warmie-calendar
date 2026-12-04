@@ -1,0 +1,8 @@
+ALTER TABLE public.calendar_media ADD COLUMN IF NOT EXISTS uploader_id text NOT NULL DEFAULT 'owner' CHECK(uploader_id IN ('owner','guest'));
+ALTER POLICY media_read ON public.calendar_media USING (uploader_id=current_setting('app.calendar_user',true) OR (published AND upload_state='ready' AND unlock_day<=(now() AT TIME ZONE 'Asia/Shanghai')::date));
+ALTER POLICY media_insert ON public.calendar_media WITH CHECK (uploader_id=current_setting('app.calendar_user',true) AND (uploader_id='owner' OR (theme_key='library' AND kind IN ('music','video','image'))));
+ALTER POLICY media_update ON public.calendar_media USING (uploader_id=current_setting('app.calendar_user',true)) WITH CHECK (uploader_id=current_setting('app.calendar_user',true) AND (uploader_id='owner' OR (theme_key='library' AND kind IN ('music','video','image'))));
+CREATE TABLE IF NOT EXISTS public.calendar_layouts(user_id text PRIMARY KEY CHECK(user_id IN ('owner','guest')), config jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE public.calendar_layouts ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE ON public.calendar_layouts TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_policies WHERE tablename='calendar_layouts' AND policyname='own_layout') THEN CREATE POLICY own_layout ON public.calendar_layouts TO calendar_entry_runtime USING(user_id=current_setting('app.calendar_user',true)) WITH CHECK(user_id=current_setting('app.calendar_user',true)); END IF; END $$;
