@@ -1,0 +1,2 @@
+import {currentUser} from '../../lib/auth';import {redirect} from 'next/navigation';import {today} from '../../lib/calendar';import {celebrationActive} from '../../lib/celebration-date';import Celebration from './experience';export const dynamic='force-dynamic';
+export default async function Page(){const user=await currentUser();if(!user)redirect('/login');const active=celebrationActive(process.env.CELEBRATION_START_DATE,today());if(!active&&user!=='owner')redirect('/');return <Celebration preview={!active} day={active?today():process.env.CELEBRATION_START_DATE||today()}/>}

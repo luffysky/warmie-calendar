@@ -1,0 +1,2 @@
+# Private celebration
+Set CELEBRATION_START_DATE only in the production environment. The date is checked against Beijing civil time on the server. The owner may preview before the day; the guest cannot. Homepage banner and generic CSS gift/cake ritual are implemented; private character art, actual messages, audio, automated daily opening, and persistent celebration completion are pending. No private date or photo is included in source.
