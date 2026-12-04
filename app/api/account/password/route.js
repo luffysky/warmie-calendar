@@ -1,0 +1,3 @@
+import {NextResponse} from 'next/server';import {sessionAccount,changePassword,validOrigin,COOKIE,cookieOptions} from '../../../../lib/auth';
+export const runtime='nodejs';
+export async function POST(req){if(!validOrigin(req))return new Response('Forbidden',{status:403});if(!await sessionAccount())return new Response('Unauthorized',{status:401});try{const f=await req.formData();const p=f.get('newPassword');const success=p===f.get('confirm')&&await changePassword(f.get('oldPassword'),p);const res=NextResponse.redirect(new URL(success?'/login?changed=1':'/account/password?error=1',process.env.APP_ORIGIN),303);if(success)res.cookies.set(COOKIE,'',{...cookieOptions(),maxAge:0});return res}catch{return new Response('暂时无法修改密码',{status:503})}}

@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS public.calendar_accounts (user_id text PRIMARY KEY CHECK(user_id IN ('owner','guest')), username text UNIQUE NOT NULL, password_hash text NOT NULL, setup_hash text, must_change boolean NOT NULL DEFAULT true, updated_at timestamptz NOT NULL DEFAULT now(), CHECK(NOT must_change OR setup_hash IS NOT NULL));
+-- Provision exactly two account rows privately. Never commit initial password hashes or enrollment codes.

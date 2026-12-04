@@ -1,0 +1,1 @@
+export default function manifest(){return {name:'时光日历',short_name:'时光',start_url:'/',scope:'/',display:'standalone',background_color:'#fdf6ee',theme_color:'#f5dce8',lang:'zh-CN',icons:[{src:'/calendar-icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}}
