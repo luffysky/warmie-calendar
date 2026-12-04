@@ -1,0 +1,1 @@
+import './style.css';export const metadata={title:'时光日历',robots:{index:false,follow:false},description:'私人日历'};export default function Root({children}){return <html lang="zh-CN"><body>{children}</body></html>}

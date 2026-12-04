@@ -1,0 +1,1 @@
+import {currentUser} from '../lib/auth';import {redirect} from 'next/navigation';import Calendar from './calendar';import {today} from '../lib/calendar';export const dynamic='force-dynamic';export default async function Page(){const user=await currentUser();if(!user)redirect('/login');return <Calendar initial={today()} />}
