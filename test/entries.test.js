@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validDay,validatePayload,validId} from '../lib/entry-validation.js';
+test('valid dates only',()=>{assert.equal(validDay('2027-02-29'),false);assert.equal(validDay('2028-02-29'),true);assert.equal(validDay('2026-12-11'),true);assert.equal(validDay('x'),false)});
+test('amounts stored in integer fen',()=>{assert.equal(validatePayload('expense',{title:'test',amountFen:125}).amountFen,125);assert.equal(validatePayload('expense',{title:'test',amountFen:1.5}),null);assert.equal(validatePayload('expense',{title:'test',amountFen:-1}),null)});
+test('reject arbitrary payload fields',()=>{assert.deepEqual(validatePayload('todo',{title:'test',done:true,user_id:'guest'}),{title:'test',note:'',done:true});assert.equal(validatePayload('event',{title:'test',time:'25:00'}),null);assert.equal(validId('invalid'),false)});
