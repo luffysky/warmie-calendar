@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Particles, { initParticlesEngine } from '@tsparticles/react';
 import { loadSlim } from '@tsparticles/slim';
 let boot;
-export default function Glow({ month }) {
+export default function Glow({ month, tint }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -13,9 +13,9 @@ export default function Glow({ month }) {
     return () => { active = false; };
   }, []);
   if (!ready) return null;
-  const color = month >= 3 && month <= 5 ? '#e9a0b6'
+  const color = tint || (month >= 3 && month <= 5 ? '#e9a0b6'
     : month >= 6 && month <= 8 ? '#efc970'
-    : month >= 9 && month <= 11 ? '#d99e68' : '#b9b8e7';
+    : month >= 9 && month <= 11 ? '#d99e68' : '#b9b8e7');
   const options = {
     fullScreen: { enable: true, zIndex: 0 },
     fpsLimit: 30,

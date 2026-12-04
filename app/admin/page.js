@@ -1,0 +1,1 @@
+import {currentUser} from '../../lib/auth';import {redirect} from 'next/navigation';import SurpriseBox from '../surprises/surprise-box';export const dynamic='force-dynamic';export default async function Admin(){const user=await currentUser();if(!user)redirect('/login');if(user!=='owner')redirect('/');return <SurpriseBox owner={true} admin={true}/>}
