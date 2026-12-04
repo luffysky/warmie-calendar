@@ -1,0 +1,1 @@
+import {catIcon} from '../../lib/icon-image';export function GET(){return catIcon(192)}

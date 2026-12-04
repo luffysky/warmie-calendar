@@ -1,1 +1,1 @@
-import {currentUser} from '../../lib/auth';import {redirect} from 'next/navigation';import MediaLibrary from '../collection/library';import {today} from '../../lib/calendar';export const dynamic='force-dynamic';export default async function Page(){const user=await currentUser();if(!user)redirect('/login');if(user!=='owner')redirect('/');return <MediaLibrary manage initialDay={today()}/>}
+import {notFound} from 'next/navigation';export default function Page(){notFound()}

@@ -1,0 +1,3 @@
+import {NextResponse} from 'next/server';import {sessionFromToken,COOKIE} from './lib/auth';import {protectedAdminPath,canAccessAdmin,hiddenHtml} from './lib/admin-access';
+export async function proxy(req){const path=req.nextUrl.pathname;if(!protectedAdminPath(path))return NextResponse.next();let user=null;try{const a=await sessionFromToken(req.cookies.get(COOKIE)?.value);if(a&&!a.must_change)user=a.user_id}catch{}if(!canAccessAdmin(path,user,process.env))return new Response(hiddenHtml,{status:404,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'}});return NextResponse.next()}
+export const config={matcher:['/((?!_next/static|_next/image|favicon.ico).*)']};
