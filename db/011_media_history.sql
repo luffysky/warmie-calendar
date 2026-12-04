@@ -1,0 +1,6 @@
+ALTER TABLE public.calendar_media ADD COLUMN IF NOT EXISTS cover_id uuid REFERENCES public.calendar_media(id) ON DELETE SET NULL;
+CREATE TABLE IF NOT EXISTS public.calendar_playback_history(user_id text NOT NULL CHECK(user_id IN ('owner','guest')),media_id uuid NOT NULL REFERENCES public.calendar_media(id) ON DELETE CASCADE,played_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(user_id,media_id));
+ALTER TABLE public.calendar_playback_history ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.calendar_playback_history TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='calendar_playback_history' AND policyname='own_history') THEN CREATE POLICY own_history ON public.calendar_playback_history TO calendar_entry_runtime USING(user_id=current_setting('app.calendar_user',true)) WITH CHECK(user_id=current_setting('app.calendar_user',true)); END IF; END $$;
+CREATE INDEX IF NOT EXISTS calendar_playback_recent ON public.calendar_playback_history(user_id,played_at DESC);
