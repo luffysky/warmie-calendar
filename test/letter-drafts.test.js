@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {draftFields,sealedFields} from '../lib/letter-drafts.js';test('draft can be incomplete but sealing cannot',()=>{const p={kind:'celebration',title:'',body:'',unlock:'',paper:'rose'};assert.ok(draftFields('owner',p));assert.equal(draftFields('guest',p),null);assert.equal(sealedFields('owner',p),null)});

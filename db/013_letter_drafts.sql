@@ -1,0 +1,6 @@
+ALTER TABLE public.calendar_surprises ADD COLUMN IF NOT EXISTS paper_style text NOT NULL DEFAULT 'rose' CHECK(paper_style IN ('rose','violet','gold','cream'));
+ALTER TABLE public.calendar_surprises ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS public.calendar_letter_drafts(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text NOT NULL CHECK(user_id IN ('owner','guest')),kind text NOT NULL CHECK(kind IN ('letter','capsule','celebration')),title text NOT NULL DEFAULT '',body text NOT NULL DEFAULT '',unlock_local text NOT NULL DEFAULT '',paper_style text NOT NULL DEFAULT 'rose' CHECK(paper_style IN ('rose','violet','gold','cream')),revision integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now(),archived_at timestamptz);
+ALTER TABLE public.calendar_letter_drafts ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE ON public.calendar_letter_drafts TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_policies WHERE tablename='calendar_letter_drafts' AND policyname='own_letter_drafts') THEN CREATE POLICY own_letter_drafts ON public.calendar_letter_drafts TO calendar_entry_runtime USING(user_id=current_setting('app.calendar_user',true)) WITH CHECK(user_id=current_setting('app.calendar_user',true) AND (user_id='owner' OR kind<>'celebration')); END IF; END $$;
