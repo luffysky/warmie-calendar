@@ -1,0 +1,6 @@
+import {currentUser} from '../../../lib/auth';
+import {storage} from '../../../lib/r2';
+import {ListObjectsV2Command,GetObjectCommand} from '@aws-sdk/client-s3';
+export const runtime='nodejs';export const dynamic='force-dynamic';
+const fail=(status)=>new Response(null,{status,headers:{'Cache-Control':'private, no-store'}});
+export async function GET(){if(!await currentUser())return fail(401);try{const {client,bucket}=storage();let key;for(const prefix of ['timebox/fonts/','/timebox/fonts/']){let token;do{const list=await client.send(new ListObjectsV2Command({Bucket:bucket,Prefix:prefix,ContinuationToken:token}));key=(list.Contents||[]).find(x=>x.Key?.split('/').pop()==='鸿雷小纸条青春体.ttf'&&x.Size>0&&x.Size<=10000000)?.Key;if(key)break;token=list.IsTruncated?list.NextContinuationToken:undefined}while(token);if(key)break}if(!key)return fail(404);const item=await client.send(new GetObjectCommand({Bucket:bucket,Key:key}));if(!item.Body||!item.ContentLength||item.ContentLength>10000000)return fail(404);const bytes=await item.Body.transformToByteArray();if(bytes.length<12||bytes[0]!==0||bytes[1]!==1||bytes[2]!==0||bytes[3]!==0)return fail(415);return new Response(bytes,{headers:{'Content-Type':'font/ttf','Cache-Control':'private, max-age=86400','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}})}catch{return fail(503)}}
