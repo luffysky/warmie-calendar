@@ -1,0 +1,3 @@
+# Pet companion
+
+The default interaction mode is rule-based and does not call external models. To activate optional model chat, configure PET_AI_ENABLED=true, PET_AI_MODEL to a verified AI Gateway provider/model ID and an authorized AI Gateway key or deployment OIDC token. Set a gateway spend budget before activation. Each account is limited to 20 attempted AI requests per Beijing calendar day; messages are sent only when the user checks the AI option. Conversation is held in current page memory, not persisted in the database. Do not send private life records to the model. Upload the matching isolated cat image as a published character with theme `pet-cat` to replace the built-in illustration. No background AI requests.
