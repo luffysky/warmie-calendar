@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS public.calendar_quote_favorites(user_id text NOT NULL CHECK(user_id IN ('owner','guest')),day date NOT NULL,body text NOT NULL CHECK(char_length(body) BETWEEN 1 AND 180),category text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),active boolean NOT NULL DEFAULT true,PRIMARY KEY(user_id,day));
+ALTER TABLE public.calendar_quote_favorites ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE ON public.calendar_quote_favorites TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_policies WHERE tablename='calendar_quote_favorites' AND policyname='own_quote_favorites') THEN CREATE POLICY own_quote_favorites ON public.calendar_quote_favorites TO calendar_entry_runtime USING(user_id=current_setting('app.calendar_user',true)) WITH CHECK(user_id=current_setting('app.calendar_user',true)); END IF; END $$;
