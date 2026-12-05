@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validatePayload} from '../lib/entry-validation.js';
+test('legacy records remain compatible',()=>assert.deepEqual(validatePayload('todo',{title:'旧记录'}),{title:'旧记录',note:'',done:false}));
+test('extra fields survive validation',()=>{const p=validatePayload('todo',{title:'任务',priority:'high',category:'工作',tags:['重要'],checklist:[{text:'子任务',done:false}],dueDay:'2099-01-01'});assert.equal(p.priority,'high');assert.equal(p.checklist.length,1);assert.equal(p.dueDay,'2099-01-01')});
+test('invalid metadata rejected',()=>{assert.equal(validatePayload('event',{title:'事件',time:'12:00',endTime:'11:00'}),null);assert.equal(validatePayload('expense',{title:'支出',amountFen:100,account:'invalid'}),null);assert.equal(validatePayload('habit',{title:'习惯',target:0,actual:1}),null)});
