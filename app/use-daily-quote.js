@@ -1,0 +1,2 @@
+'use client';import {useEffect,useState} from 'react';
+export function useDailyQuote(day){const [result,setResult]=useState(null);useEffect(()=>{const c=new AbortController();const load=()=>fetch('/api/daily-quote?day='+encodeURIComponent(day),{cache:'no-store',signal:c.signal}).then(r=>r.ok?r.json():null).then(j=>{if(!c.signal.aborted)setResult({day,quote:j?.quote||null})}).catch(()=>{});load();window.addEventListener('timebox-quotes',load);return()=>{c.abort();window.removeEventListener('timebox-quotes',load)}},[day]);return result?.day===day?result.quote:null}
