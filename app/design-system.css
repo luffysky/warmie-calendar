@@ -91,3 +91,6 @@ body[data-personal-theme]{background:linear-gradient(145deg,var(--tb-bg),var(--t
 @font-face{font-family:'Honglei Note';src:url('/api/letter-font?v=2') format('truetype');font-style:normal;font-weight:400;font-display:swap}.letter-paper h2,.letter-paper .birthday-letter-body{font-family:'Honglei Note','Ma Shan Zheng','Kaiti SC','STKaiti','KaiTi',serif}
 
 @font-face{font-family:'Chen Yuluoyan';src:url('/api/letter-font?family=chen&v=1') format('truetype');font-style:normal;font-weight:400;font-display:swap}.letter-paper h2,.letter-paper .birthday-letter-body{font-family:'Honglei Note','Chen Yuluoyan','Ma Shan Zheng','Kaiti SC','STKaiti','KaiTi',serif}
+
+/* Larger handwriting for every stationery palette and font fallback. */
+.letter-paper h2{font-size:clamp(32px,5vw,40px);line-height:1.6}.letter-paper .birthday-letter-body{font-size:clamp(26px,3.2vw,30px);line-height:1.75;letter-spacing:.015em}.letter-paper .section-tag{font-size:14px}.letter-paper .birthday-replay{font-size:14px}
