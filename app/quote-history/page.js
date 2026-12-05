@@ -1,0 +1,1 @@
+import {currentUser} from '../../lib/auth';import {redirect} from 'next/navigation';import {today} from '../../lib/calendar';import QuoteHistory from './history';export const dynamic='force-dynamic';export default async function Page(){if(!await currentUser())redirect('/login');return <QuoteHistory today={today()}/>}
