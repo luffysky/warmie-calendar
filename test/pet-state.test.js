@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validatePetState,growthProfile} from '../lib/pet-state.js';
+test('state validation rejects invalid ranges and unknown personalities',()=>{const x={personality:'gentle',needs:{energy:78,curiosity:55,social:60},roomAuto:true};assert.deepEqual(validatePetState(x),x);assert.equal(validatePetState({...x,personality:'bad'}),null);assert.equal(validatePetState({...x,needs:{...x.needs,energy:101}}),null)});
+test('growth recommendation requires history',()=>{assert.equal(growthProfile({play:9}).suggested,null);assert.equal(growthProfile({play:12,pet:2}).suggested,'playful')});
