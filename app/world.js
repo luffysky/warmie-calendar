@@ -19,7 +19,7 @@ export function Ambient({scene,poster,night=false,variant='hero',paused=false,es
  return <div className={'ambient-art '+variant+(motion?' has-motion':'')}>
   {src&&<img className="ambient-fill" aria-hidden="true" alt="" src={src} onError={()=>setStillFailed(true)}/>}
   {src?<img className="ambient-subject" src={src} alt={still.title} onError={()=>setStillFailed(true)}/>:(!motion||!ready)&&<CatWorld night={night}/>}
-  {motion&&<video key={scene.id+'-'+attempt} ref={video} className={'ambient-video '+(ready?'is-ready':'')} src={'/api/media/'+scene.id+(attempt?'?retry='+attempt:'')} poster={src||undefined} autoPlay={!paused} muted loop playsInline preload="auto" disablePictureInPicture aria-label={scene.title} onCanPlay={()=>setReady(true)} onError={()=>{setReady(false);if(attempt===0)setAttempt(1);else setFailed(true)}}/>}
+  {motion&&<video key={scene.id+'-'+attempt} ref={video} className={'ambient-video '+(ready?'is-ready':'')} src={'/api/media/'+scene.id+(attempt?'?retry='+attempt:'')} poster={src||undefined} autoPlay={!paused} muted loop playsInline preload={paused?'metadata':'auto'} disablePictureInPicture aria-label={scene.title} onPlaying={()=>setReady(true)} onCanPlay={()=>{if(paused)setReady(true)}} onError={()=>{setReady(false);if(attempt===0)setAttempt(1);else setFailed(true)}}/>}
   <div className="ambient-sheen" aria-hidden="true"/>
  </div>
 }
