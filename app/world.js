@@ -1,4 +1,5 @@
 'use client';
+import {usePerformance} from './performance-settings';
 import {useEffect,useState,useRef} from 'react';import {ParticleOverlay} from './appearance';
 import {today,parse,dayInfo} from '../lib/calendar';
 import {useDailyQuote} from './use-daily-quote';import {dateTheme} from '../lib/theme';
@@ -11,7 +12,7 @@ export function Ambient({scene,poster,night=false,variant='hero',paused=false}){
  const video=useRef(null);
  useEffect(()=>{setFailed(false);setStillFailed(false);setAttempt(0);setReady(false)},[scene?.id,poster?.id]);
  useEffect(()=>{const q=matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setReduce(q.matches);sync();q.addEventListener?.('change',sync);return()=>q.removeEventListener?.('change',sync)},[]);
- const motion=scene?.kind==='video'&&!failed&&!reduce;
+ const perf=usePerformance();const motion=scene?.kind==='video'&&!failed&&!reduce&&perf.video;
  useEffect(()=>{if(!motion||!video.current)return;const el=video.current;const sync=()=>{if(paused||document.hidden)el.pause();else el.play().catch(()=>{})};sync();document.addEventListener('visibilitychange',sync);return()=>document.removeEventListener('visibilitychange',sync)},[motion,paused,scene?.id,attempt]);
  const still=scene?.kind==='video'?poster:scene;
  const src=still&&!stillFailed?'/api/media/'+still.id:null;
@@ -22,7 +23,7 @@ export function Ambient({scene,poster,night=false,variant='hero',paused=false}){
   <div className="ambient-sheen" aria-hidden="true"/>
  </div>
 }
-export function Stars({enabled=true}){return enabled?<div className="world-stars" aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{left:((i*37+11)%100)+'%',top:((i*19+7)%100)+'%',animationDelay:(i%7)*-.9+'s',animationDuration:(4+i%5)+'s',width:(i%3+2)+'px',height:(i%3+2)+'px'}}/>)}</div>:null}
+export function Stars({enabled=true}){const perf=usePerformance();return enabled?<div className="world-stars" aria-hidden="true">{Array.from({length:Math.min(24,Math.round(perf.particles/3))},(_,i)=><i key={i} style={{left:((i*37+11)%100)+'%',top:((i*19+7)%100)+'%',animationDelay:(i%7)*-.9+'s',animationDuration:(4+i%5)+'s',width:(i%3+2)+'px',height:(i%3+2)+'px'}}/>)}</div>:null}
 export function HeartControls({children}){
  const [open,setOpen]=useState(false),host=useRef(null),trigger=useRef(null);
  useEffect(()=>{if(!open)return;const outside=e=>{if(!host.current?.contains(e.target))setOpen(false)};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside)},[open]);
