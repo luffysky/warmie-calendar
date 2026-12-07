@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validMemoryEvent,memorySummary} from '../lib/pet-memory.js';
+test('memory permits only structured action and UUID v4',()=>{assert.equal(validMemoryEvent({id:'12345678-1234-4234-8234-123456789abc',action:'pet'}),true);assert.equal(validMemoryEvent({id:'bad',action:'pet'}),false);assert.equal(validMemoryEvent({id:'12345678-1234-4234-8234-123456789abc',action:'private message'}),false)});
+test('memory summary ignores unknown actions',()=>{assert.deepEqual(memorySummary([{action:'pet'},{action:'pet'},{action:'play'},{action:'invalid'}]),{counts:{pet:2,play:1},favorite:'pet',total:3})});
