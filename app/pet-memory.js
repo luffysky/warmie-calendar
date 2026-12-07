@@ -1,17 +1,36 @@
 'use client';
 import {useState,useEffect,useCallback,useRef} from 'react';
 import {memoryLabels,memoryActions,memorySummary,validMemoryEvent} from '../lib/pet-memory';
+import {projectMemory,sortOps} from '../lib/pet-memory-queue';
 export function usePetMemory(account){
- const key='timebox-pet-memory:'+account;
- const [pending,setPending]=useState([]),[items,setItems]=useState([]),[status,setStatus]=useState('正在读取'),[ready,setReady]=useState(false);
- const queue=useRef([]),scope=useRef(null),busy=useRef(false),generation=useRef(0);
- const store=useCallback(next=>{try{localStorage.setItem(key,JSON.stringify(next))}catch{}queue.current=next;setPending(next)},[key]);
- useEffect(()=>{generation.current++;scope.current=key;queue.current=[];setItems([]);setStatus('正在读取');let saved=[];try{const p=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(p))saved=p.filter(validMemoryEvent).slice(-200)}catch{}store(saved);setReady(true);return()=>{generation.current++;scope.current=null}},[key,store]);
- const refresh=useCallback(async()=>{const g=generation.current;try{const r=await fetch('/api/pet-memory',{cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error);if(g!==generation.current)return false;setItems(j.items||[]);setStatus('已连接云端');return true}catch{if(g===generation.current)setStatus('云端暂不可用，待同步记录保存在本机');return false}},[]);
- const flush=useCallback(async()=>{if(busy.current||scope.current!==key)return;busy.current=true;const g=generation.current;try{if(queue.current.length){const batch=queue.current.slice(0,30);const r=await fetch('/api/pet-memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:batch})});const j=await r.json();if(!r.ok||!Array.isArray(j.accepted))throw Error();if(g!==generation.current)return;const done=new Set(j.accepted);store(queue.current.filter(x=>!done.has(x.id)))}await refresh()}catch{if(g===generation.current)setStatus('云端暂不可用，待同步记录保存在本机')}finally{busy.current=false}},[key,store,refresh]);
- useEffect(()=>{if(!ready)return;flush();const t=setInterval(()=>{if(!document.hidden)flush()},30000);window.addEventListener('online',flush);return()=>{clearInterval(t);window.removeEventListener('online',flush)}},[ready,flush]);
- const record=useCallback(action=>{if(scope.current!==key||!memoryActions.includes(action)||queue.current.length>=200)return;const id=crypto.randomUUID();store([...queue.current,{id,action,created_at:new Date().toISOString()}]);flush()},[key,store,flush]);
- const mutate=useCallback(async(method,payload)=>{if(busy.current)return false;busy.current=true;const g=generation.current;try{const r=await fetch('/api/pet-memory',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();if(g!==generation.current)return false;if(method==='DELETE'&&payload.reset)store([]);await refresh();return true}catch{if(g===generation.current)setStatus('操作失败，请稍后重试');return false}finally{busy.current=false}},[refresh,store]);
- const ids=new Set(items.map(x=>x.id));const all=[...pending.filter(x=>!ids.has(x.id)).slice().reverse(),...items];return {record,items:all,pending:pending.length,status,summary:memorySummary(all),flush,mutate};
+ const prefix='timebox-pet-memory-v3:'+account+':',legacy='timebox-pet-memory:'+account;
+ const [pending,setPending]=useState([]),[items,setItems]=useState([]),[status,setStatus]=useState('正在读取');
+ const scope=useRef(null),epoch=useRef(null),busy=useRef(false),generation=useRef(0);
+ const read=useCallback(()=>{const rows=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix+'op:'))continue;try{const x=JSON.parse(localStorage.getItem(k));if(x?.opId&&['POST','PATCH','DELETE'].includes(x.method))rows.push(x)}catch{}}return sortOps(rows)},[prefix]);
+ const syncLocal=useCallback(()=>{try{const x=read();setPending(x);return x}catch{setStatus('本机存储不可用');return []}},[read]);
+ const enqueue=useCallback((method,payload)=>{if(scope.current!==prefix)return false;try{const ops=read(),last=ops[ops.length-1],stored=localStorage.getItem(prefix+'epoch'),e=stored===null?epoch.current:Number(stored);if(e===null){setStatus('请先连接云端初始化回忆');return false}const opId=crypto.randomUUID(),reset=[...ops].reverse().find(x=>x.method==='DELETE'&&x.payload.reset),op={opId,method,payload,epoch:e,afterReset:reset?.opId||null,time:Math.max(Date.now(),(last?.time||0)+1)};localStorage.setItem(prefix+'op:'+opId,JSON.stringify(op));syncLocal();return true}catch{setStatus('本机存储不足，操作未保存');return false}},[prefix,read,syncLocal]);
+ const refresh=useCallback(async signal=>{const r=await fetch('/api/pet-memory',{cache:'no-store',signal});if(!r.ok)throw Error();return r.json()},[]);
+ const flush=useCallback(async()=>{if(busy.current||scope.current!==prefix||document.hidden)return;busy.current=true;const g=generation.current;try{
+ const cloud=await refresh();if(g!==generation.current)return;let current=cloud.epoch;epoch.current=current;localStorage.setItem(prefix+'epoch',String(current));setItems(cloud.items||[]);
+ let discarded=false;
+ for(const op of read().slice(0,30)){if(g!==generation.current)return;const key=prefix+'op:'+op.opId;if(!localStorage.getItem(key))continue;
+ let e=op.epoch;
+ if(op.afterReset){const receipt=localStorage.getItem(prefix+'reset:'+op.afterReset);if(receipt===null)break;e=Number(receipt)}
+ const reset=op.method==='DELETE'&&op.payload.reset===true;
+ if(!reset&&e!==current){localStorage.removeItem(key);discarded=true;continue}
+ const payload=op.method==='POST'?{events:[op.payload],epoch:e}:{...op.payload,epoch:e,...(reset?{requestId:op.opId}:{})};
+ const r=await fetch('/api/pet-memory',{method:op.method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const j=await r.json();if(g!==generation.current)return;
+ if(r.status===409){current=j.epoch;epoch.current=current;localStorage.setItem(prefix+'epoch',String(current));if(reset)localStorage.setItem(prefix+'reset:'+op.opId,String(-1));localStorage.removeItem(key);discarded=true;continue}
+ if(!r.ok)throw Error();
+ current=j.epoch;epoch.current=current;localStorage.setItem(prefix+'epoch',String(current));if(reset)localStorage.setItem(prefix+'reset:'+op.opId,String(j.resetEpoch));localStorage.removeItem(key);
+ }
+ const latest=await refresh();if(g!==generation.current)return;epoch.current=latest.epoch;localStorage.setItem(prefix+'epoch',String(latest.epoch));setItems(latest.items||[]);setStatus(discarded?'云端回忆已变化，旧世代操作未恢复':'已连接云端');
+ }catch{if(g===generation.current)setStatus('云端暂不可用，待同步记录保存在本机')}finally{busy.current=false;if(g===generation.current)syncLocal()}},[prefix,read,refresh,syncLocal]);
+ const run=useCallback(()=>{if(navigator.locks?.request)return navigator.locks.request(prefix+'sync',{ifAvailable:true},lock=>lock?flush():undefined).catch(()=>{});return flush()},[prefix,flush]);
+ useEffect(()=>{generation.current++;scope.current=prefix;setItems([]);epoch.current=null;try{const e=localStorage.getItem(prefix+'epoch');if(e!==null)epoch.current=Number(e);const old=JSON.parse(localStorage.getItem(legacy)||'[]');if(Array.isArray(old)){for(const x of old.filter(validMemoryEvent)){const k=prefix+'op:'+x.id;if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({opId:x.id,method:'POST',payload:x,epoch:0,time:Date.parse(x.created_at)||0}))}localStorage.removeItem(legacy)}}catch{}syncLocal();
+ const storage=e=>{if(e.key?.startsWith(prefix))syncLocal()};run();const t=setInterval(run,30000);window.addEventListener('online',run);window.addEventListener('storage',storage);document.addEventListener('visibilitychange',run);return()=>{generation.current++;scope.current=null;clearInterval(t);window.removeEventListener('online',run);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',run)}},[prefix,legacy,syncLocal,run]);
+ const record=useCallback(action=>{if(memoryActions.includes(action)&&enqueue('POST',{id:crypto.randomUUID(),action,created_at:new Date().toISOString()}))run()},[enqueue,run]);
+ const mutate=useCallback((method,payload)=>{const ok=enqueue(method,payload);if(ok)run();return ok},[enqueue,run]);
+ const all=projectMemory(items,pending);return {record,items:all,pending:pending.length,status,summary:memorySummary(all),flush:run,mutate};
 }
 export default function PetMemory({memory}){return <section className="pet-diary"><h3>一起生活的回忆</h3><p role="status">{memory.status} · 待同步 {memory.pending} 条</p><p>近期记录 {memory.summary.total} 条 · 常做的互动：{memoryLabels[memory.summary.favorite]||'还没有'}</p><button className="secondary" onClick={memory.flush}>立即同步</button><button className="secondary" onClick={()=>{if(confirm('清空小猫的互动回忆？不会删除小屋、收藏和名字。'))memory.mutate('DELETE',{reset:true})}}>清空回忆</button>{memory.items.slice(0,200).map(x=><article key={x.id}><small>{new Date(x.created_at).toLocaleString('zh-CN')}</small><p>{memoryLabels[x.action]}</p><label>更改记录<select value={x.action} onChange={e=>memory.mutate('PATCH',{id:x.id,action:e.target.value})}>{memoryActions.map(a=><option key={a} value={a}>{memoryLabels[a]}</option>)}</select></label><button className="secondary" onClick={()=>memory.mutate('DELETE',{id:x.id})}>删除</button></article>)}<small>仅记录虚拟互动类型，不保存聊天、日记正文或金额。</small></section>}
