@@ -1,7 +1,7 @@
 'use client';
 import {useState,useEffect} from 'react';
 import {categories,accounts} from '../lib/life-metadata';
-import {Goals,Habits} from './life-insight-widgets';
+import {RecurringAgenda} from './recap-widgets';import {Goals,Habits} from './life-insight-widgets';
 const tabs=[['event','行程','◷'],['todo','待办','✓'],['journal','日记','✎'],['mood','心情','♡'],['habit','习惯','✿'],['expense','支出','−'],['income','收入','＋'],['goal','存钱目标','☆']];
 const moods=[['happy','开心','😊'],['calm','平静','😌'],['tired','疲惫','😴'],['sad','难过','😢'],['angry','生气','😠']];
 const priorities={high:'高',normal:'普通',low:'低'};
@@ -23,7 +23,7 @@ export default function Life({day,initialKind='event',fixedKinds=null}){
  const current=entries.filter(x=>x.kind===kind),sum=k=>entries.filter(x=>x.kind===k).reduce((s,x)=>s+(x.payload.amountFen||0),0);
  const visible=current.filter(x=>(filter==='all'||filter==='done'&&x.payload.done||filter==='pending'&&!x.payload.done||filter==='favorite'&&x.payload.favorite)&&(!categoryFilter||x.payload.category===categoryFilter)&&[x.payload.title,x.payload.note,x.payload.category,...(x.payload.tags||[])].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort==='priority'?['high','normal','low'].indexOf(a.payload.priority||'normal')-['high','normal','low'].indexOf(b.payload.priority||'normal'):sort==='time'?(a.payload.time||'99:99').localeCompare(b.payload.time||'99:99'):sort==='amount'?(b.payload.amountFen||0)-(a.payload.amountFen||0):sort==='old'?String(a.created_at).localeCompare(String(b.created_at)):String(b.created_at).localeCompare(String(a.created_at)));
  const catTotals=Object.entries(current.reduce((a,x)=>{const k=x.payload.category||'未分类';a[k]=(a[k]||0)+(x.payload.amountFen||0);return a},{})).sort((a,b)=>b[1]-a[1]);
- return <section className="panel life life-journal"><div className="section-tag">✎ MY LITTLE WORLD</div><h2>{fixedKinds?(fixedKinds.length>1?'收支记账':tabs.find(x=>x[0]===initialKind)?.[1]):'生活手账'}</h2><p className="note">私人记录 · {day}</p>
+ return <section className="panel life life-journal"><div className="section-tag">✎ MY LITTLE WORLD</div><h2>{fixedKinds?(fixedKinds.length>1?'收支记账':tabs.find(x=>x[0]===initialKind)?.[1]):'生活手账'}</h2><p className="note">私人记录 · {day}</p>{kind==='event'&&<RecurringAgenda day={day}/>}
  {(!fixedKinds||fixedKinds.includes('expense'))&&<div className="ledger"><div>收入<strong>{money(sum('income'))}</strong></div><div>支出<strong>{money(sum('expense'))}</strong></div><div>结余<strong>{money(sum('income')-sum('expense'))}</strong></div></div>}
  <div className="life-tabs life-upgrade-tabs">{tabs.filter(([id])=>!fixedKinds||fixedKinds.includes(id)).map(([id,label,ico])=><button key={id} className={kind===id?'active':'secondary'} onClick={()=>switchKind(id)}><span>{ico}</span> {label}</button>)}</div>
  <div className="life-summary-strip"><span>今日 {current.length} 笔</span>{completion&&<span>已完成 {current.filter(x=>x.payload.done).length} / {current.length}</span>}{financial&&<strong>{money(sum(kind))}</strong>}{['habit','goal'].includes(kind)&&<button className="secondary" onClick={()=>setInsights(v=>!v)}>{insights?'收起统计':'跨日进度'}</button>}</div>
