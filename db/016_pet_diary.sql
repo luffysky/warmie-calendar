@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS public.calendar_pet_diary(user_id text NOT NULL CHECK(user_id IN ('owner','guest')),day date NOT NULL,slot integer NOT NULL CHECK(slot BETWEEN 0 AND 1),discovery text NOT NULL CHECK(discovery IN ('star','flower','yarn','shell','paper','bell','leaf','moon')),created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(user_id,day,slot));
+ALTER TABLE public.calendar_pet_diary ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT ON public.calendar_pet_diary TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_policies WHERE tablename='calendar_pet_diary' AND policyname='own_pet_diary') THEN CREATE POLICY own_pet_diary ON public.calendar_pet_diary TO calendar_entry_runtime USING(user_id=current_setting('app.calendar_user',true)) WITH CHECK(user_id=current_setting('app.calendar_user',true)); END IF; END $$;
