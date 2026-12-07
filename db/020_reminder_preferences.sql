@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS public.calendar_reminder_preferences (user_id text PRIMARY KEY CHECK(user_id IN ('owner','guest')),config jsonb NOT NULL CHECK(jsonb_typeof(config)='object'),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS public.calendar_reminder_deliveries (user_id text NOT NULL CHECK(user_id IN ('owner','guest')),device_id uuid NOT NULL,occurrence_key text NOT NULL,kind text NOT NULL,day date NOT NULL,remind_at text NOT NULL,state text NOT NULL DEFAULT 'claimed' CHECK(state IN ('claimed','sent','failed')),claimed_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(device_id,occurrence_key));
+ALTER TABLE public.calendar_reminder_preferences ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.calendar_reminder_preferences FORCE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE ON public.calendar_reminder_preferences TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='calendar_reminder_preferences' AND policyname='own_reminder_data') THEN CREATE POLICY own_reminder_data ON public.calendar_reminder_preferences FOR ALL TO calendar_entry_runtime USING (user_id=current_setting('app.calendar_user',true)) WITH CHECK (user_id=current_setting('app.calendar_user',true)); END IF; END $$;
+ALTER TABLE public.calendar_reminder_deliveries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.calendar_reminder_deliveries FORCE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE ON public.calendar_reminder_deliveries TO calendar_entry_runtime;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='calendar_reminder_deliveries' AND policyname='own_reminder_data') THEN CREATE POLICY own_reminder_data ON public.calendar_reminder_deliveries FOR ALL TO calendar_entry_runtime USING (user_id=current_setting('app.calendar_user',true)) WITH CHECK (user_id=current_setting('app.calendar_user',true)); END IF; END $$;
+CREATE INDEX IF NOT EXISTS calendar_reminder_deliveries_user_idx ON public.calendar_reminder_deliveries(user_id,claimed_at DESC);
