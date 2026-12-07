@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS public.calendar_finance_actions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text NOT NULL CHECK(user_id IN ('owner','guest')),tool_id uuid NOT NULL,kind text NOT NULL CHECK(kind IN ('subscription','bill','repayment')),action text NOT NULL CHECK(action IN ('renew','pay','unpay','repay')),amount_fen bigint NOT NULL CHECK(amount_fen>=0),occurred_on date NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE public.calendar_finance_actions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.calendar_finance_actions FORCE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT ON public.calendar_finance_actions TO calendar_entry_runtime;
+CREATE INDEX IF NOT EXISTS calendar_finance_actions_lookup ON public.calendar_finance_actions(user_id,tool_id,created_at DESC);
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='calendar_finance_actions' AND policyname='own_finance_actions') THEN CREATE POLICY own_finance_actions ON public.calendar_finance_actions FOR ALL TO calendar_entry_runtime USING (user_id=current_setting('app.calendar_user',true)) WITH CHECK (user_id=current_setting('app.calendar_user',true)); END IF; END $$;
