@@ -5,3 +5,6 @@ Nonce rollout: production document requests receive a fresh 128-bit random nonce
 
 
 CI 48033418405: both Chromium and WebKit passed the private-page prefetch regression and strict script CSP. CI 48033792230: 161 unit, 159 HTTP, Chromium 24/25, WebKit 21/22; both admin cases stopped at the wrong heading (actual admin media title is 私人素材管理). Existing nonce checks and runtime checks passed. Correct the selector and extend opposite-account denial to admin media routes, owner-only quote studio and all seven birthday preview stages; do not invoke R2 connection probe or upload. Production script-only CSP remains opt-in until the expanded regression is green. Full media/connect policy remains report-only; R2 manual upload accepted by owner, no live R2 QA scheduled.
+
+
+CI 48068003744 completed green: 161 unit, 159 HTTP, 26 Chromium and 23 WebKit groups. Expanded admin/media, quote-studio and seven-stage birthday preview passed. Production script-only nonce policy is now default-on for document requests; explicit CSP_ENFORCE_NONCE=false is the rollback switch. New release CI exercises the default configuration. Verify deployed login document anonymously with npm run smoke:csp:production before closing rollout. Resource/media/connect policy remains Report-Only; user waived further live R2 tests. No storage or database configuration changed.

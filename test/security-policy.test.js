@@ -1,5 +1,7 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {baselineCsp,candidateCsp,noncePolicies} from '../lib/security-policy.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {baselineCsp,candidateCsp,noncePolicies,enforceScriptCsp} from '../lib/security-policy.js';
 test('enforced baseline blocks objects and framing without breaking hydration or R2',()=>{for(const d of ["base-uri 'self'","object-src 'none'","frame-ancestors 'none'","form-action 'self'"])assert.ok(baselineCsp.includes(d));assert.ok(!baselineCsp.includes('script-src'));assert.ok(!baselineCsp.includes('connect-src'))});
 test('candidate checks script policy and R2 delivery',()=>{assert.ok(candidateCsp.includes("script-src 'self'"));assert.ok(candidateCsp.includes('https://*.r2.cloudflarestorage.com'));assert.ok(candidateCsp.includes(baselineCsp));assert.ok(!candidateCsp.includes('report-uri'))});
 
 test('nonce policy restricts scripts without restricting signed storage requests',()=>{const nonce='AAAAAAAAAAAAAAAAAAAAAA==';const p=noncePolicies(nonce);assert.ok(p.scriptOnly.includes("'nonce-"+nonce+"'"));assert.ok(p.scriptOnly.includes("'strict-dynamic'"));assert.ok(!p.scriptOnly.includes('connect-src'));assert.ok(p.report.includes('https://*.r2.cloudflarestorage.com'));assert.throws(()=>noncePolicies("bad';script-src *"))});
+
+test('strict script CSP is default-on in production with explicit rollback',()=>{assert.equal(enforceScriptCsp({NODE_ENV:'production'}),true);assert.equal(enforceScriptCsp({NODE_ENV:'production',CSP_ENFORCE_NONCE:'true'}),true);assert.equal(enforceScriptCsp({NODE_ENV:'production',CSP_ENFORCE_NONCE:'false'}),false);assert.equal(enforceScriptCsp({NODE_ENV:'development'}),false)});

@@ -11,7 +11,8 @@
     "smoke:local": "node scripts/api-smoke.mjs --local",
     "smoke:production": "node scripts/api-smoke.mjs",
     "smoke:authenticated": "node scripts/api-authenticated.mjs",
-    "smoke:browser": "node scripts/api-authenticated.mjs --browser"
+    "smoke:browser": "node scripts/api-authenticated.mjs --browser",
+    "smoke:csp:production": "node scripts/document-csp-smoke.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
