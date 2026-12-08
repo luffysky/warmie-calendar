@@ -1,2 +1,4 @@
 # Browser QA
 Playwright Chromium uses disposable CI PostgreSQL data and real Next.js page navigation, no production cookies or database/R2 credentials. Three viewport profiles: desktop 1440x900, tablet 820x1180, mobile 390x844. Tests verify login/cookie attributes, calendar modes, six private subpages, horizontal overflow, pet panel, journal persistence and account isolation, layout save, logout, runtime exceptions, enforced CSP. Collect report-only directives separately; do not interpret an expected inline-script report as a failure. This is emulation, not physical iOS/Android hardware or WebKit. External browser requests are blocked; real R2 and push delivery remain out of scope. Each job destroys its own PostgreSQL container.
+
+CI 48011587878: verify and authenticated jobs passed; browser installation failed because Playwright 1.56.1 does not support Ubuntu 26.04. Pin browser runner to Ubuntu 24.04. No browser case ran in the failed job.
