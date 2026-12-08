@@ -1,0 +1,2 @@
+# SEC-019: Content Security Policy staged rollout
+The enforced baseline blocks embedded objects, framing, foreign form submissions and foreign base URLs. The stricter candidate is Report-Only (browser console, no external reporting service). Next.js inline hydration scripts and the existing performance bootstrap still require nonce or hash integration before script-src can be enforced. Verify signed R2 upload/download, audio/video playback, service worker, Three.js and font loading in real browsers before stricter enforcement. No extra upload quota is introduced.
