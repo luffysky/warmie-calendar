@@ -10,12 +10,12 @@ Updated 2026-12-08. This document is intentionally free of account credentials, 
 - Never use real users or live writes for QA. Use disposable PostgreSQL and generated synthetic accounts; CI removes the service container. No actual push, AI call, or R2 upload in automated acceptance. Preserve production data.
 
 ## 2. Verified baseline
-Commit 631793daf3a3f7b4b2c353a5270a660c415cccbb, GitHub Actions 48069090848:
-- 162/162 unit tests.
+Commit 073d764b64f4c0f59b39f45472ffe2faa8bdb70c, GitHub Actions 48074293567:
+- 165/165 unit tests.
 - 88/88 anonymous HTTP checks.
-- 71/71 authenticated HTTP groups.
+- 72/72 authenticated HTTP groups.
 - 26/26 Chromium groups; 23/23 WebKit groups.
-- 370/370 total (sums test groups, not all individual assertions). All four CI jobs passed.
+- 374/374 total (sums test groups, not all individual assertions). All four CI jobs passed.
 - Deployment READY. Owner/Guest admin console and media pages, opposite-account 404, quote studio, all seven birthday preview stages, guest birthday gate, nonce rejection and runtime checks passed.
 - WebKit is Linux headless, not a physical Safari device. Actual mobile battery use, real microphone behavior and formal visual assets remain distinct acceptance tasks.
 
@@ -31,12 +31,12 @@ R2: owner has explicitly accepted real upload manually and requested no more liv
 
 ## 5. Release checklist
 - [x] 36 migrations clean rebuild.
-- [x] 370 baseline test groups, latest fully green CI.
+- [x] 374 baseline test groups, latest fully green CI.
 - [x] Performance P01–P04 baseline.
 - [x] Pet stale-account HTTP regression and admin/birthday/browser regression.
 - [x] R2 owner manual upload acceptance.
 - [x] Default-on script CSP: CI 48069090848 all passed and deployment READY.
-- [ ] Production CSP path classification and public header verification: initial anonymous /login HTTP response was HTML 200 with five inline scripts but no nonce. Removed Accept-only classification and added regression for text/html, */* and application/json; API and static resources excluded. New build and verification pending.
+- [x] Production CSP path classification and public header verification: two anonymous login responses on deployed 073d764 returned HTTP 200, five inline scripts each with matching nonce, distinct request nonces, strict-dynamic and no-store; media directives remain Report-Only. CI 48074293567 green.
 - [ ] SEC-012 dedicated low-privilege credential switch: blocked, not completed.
 - [ ] Final private asset-dependent/physical-device acceptance when assets are supplied.
 - [ ] Formal art production and staging of assets.
