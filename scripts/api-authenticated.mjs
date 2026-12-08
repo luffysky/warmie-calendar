@@ -1,17 +1,18 @@
 import pg from 'pg';
 import assert from 'node:assert/strict';
-import {readdir,readFile} from 'node:fs/promises';
+import {readdir,readFile,mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
 import {randomBytes,randomUUID,scryptSync} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
-import {resolve} from 'node:path';
+import {resolve,join} from 'node:path';
 import {initialNeeds} from '../lib/pet-brain.js';
 const browserMode=process.argv.includes('--browser');
 const backend='http://127.0.0.1:3418';
 const origin=browserMode?'https://127.0.0.1:3419':backend;
 if(process.env.TIMEBOX_QA!=='1'||process.env.VERCEL==='1'||!process.env.QA_POSTGRES_PASSWORD)throw Error('Isolated CI database required');
 const pool=new pg.Pool({host:'127.0.0.1',port:5432,user:'postgres',password:process.env.QA_POSTGRES_PASSWORD,database:'timebox_qa'});
-let child,tls,passed=0,failed=0;
+let child,tls,qaDir,passed=0,failed=0;
 const pass=()=>randomBytes(24).toString('hex');
 const hash=p=>{const salt=randomBytes(16).toString('hex');return salt+':'+scryptSync(p,salt,64).toString('hex')};
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -29,12 +30,24 @@ try{
 const tables=await pool.query("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'calendar_%'");assert.equal(tables.rows[0].n,0,'Refusing nonempty QA database');
 for(const name of (await readdir('db')).filter(x=>/^\d+_.*\.sql$/.test(x)).sort()){await pool.query(await readFile('db/'+name,'utf8'));console.log('MIGRATION '+name)}
 for(const u of ['owner','guest'])await pool.query('INSERT INTO public.calendar_accounts(user_id,username,password_hash,must_change) VALUES($1,$2,$3,false)',[u,'qa-'+u,hash(passwords[u])]);
-const env={PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',TIMEBOX_QA:'1',QA_POSTGRES_PASSWORD:process.env.QA_POSTGRES_PASSWORD,APP_ORIGIN:origin,DATABASE_URL:'postgresql://qa:qa@qa-neon.invalid/timebox_qa',CELEBRATION_START_DATE:tomorrow,CSP_ENFORCE_NONCE:process.argv.includes('--browser')?'true':'false',NODE_OPTIONS:'--import='+resolve('scripts/qa-db-preload.mjs')};
+qaDir=await mkdtemp(join(tmpdir(),'timebox-sql-count-'));const countFile=join(qaDir,'counts');await writeFile(countFile,'');
+const env={QA_SQL_COUNT_FILE:countFile,PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',TIMEBOX_QA:'1',QA_POSTGRES_PASSWORD:process.env.QA_POSTGRES_PASSWORD,APP_ORIGIN:origin,DATABASE_URL:'postgresql://qa:qa@qa-neon.invalid/timebox_qa',CELEBRATION_START_DATE:tomorrow,CSP_ENFORCE_NONCE:process.argv.includes('--browser')?'true':'false',NODE_OPTIONS:'--import='+resolve('scripts/qa-db-preload.mjs')};
 child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3418'],{env,stdio:['ignore','inherit','inherit']});let ready=false;for(let i=0;i<60;i++){if(child.exitCode!==null)throw Error('QA Next exited');try{if((await fetch(backend+'/api/entries',{redirect:'manual',signal:AbortSignal.timeout(1500)})).status===401){ready=true;break}}catch{}await delay(500)}assert.ok(ready,'QA Next not ready');
 if(browserMode){const {startQaHttps}=await import('./qa-https.mjs');tls=await startQaHttps();const {browserQA}=await import('./browser-qa.mjs');await browserQA({origin,passwords,check})}else{
 await check('owner login and cookie security',()=>login('owner'));
 await check('guest login and cookie security',()=>login('guest'));
 if(!cookies.owner||!cookies.guest)throw Error('Cannot run authenticated checks without both sessions');
+await check('server render deduplicates session and layout reads per request',async()=>{
+ for(const u of ['owner','guest','owner']){
+  const before=(await readFile(countFile,'utf8')).length;
+  const start=performance.now();
+  const r=await fetch(backend+'/',{headers:{Cookie:cookies[u],Accept:'text/html'},redirect:'manual',signal:AbortSignal.timeout(15000)});
+  assert.equal(r.status,200);const html=await r.text();assert.ok(html.includes('TimeBox'));
+  const counts=(await readFile(countFile,'utf8')).slice(before).trim().split('\n').filter(Boolean);
+  assert.equal(counts.filter(x=>x==='session').length,1,'Session read count for '+u);assert.equal(counts.filter(x=>x==='layout').length,1,'Layout read count for '+u);
+  console.log('PERF render '+u+': session=1 layout=1 elapsedMs='+Math.round(performance.now()-start));
+ }
+});
 await check('owner creates savings goal',async()=>{goal=status(await write('entries','POST',{day:today,kind:'goal',payload:{title:'QA goal',amountFen:1000}}),201).entry.id;assert.ok(goal)});
 await check('owner reads own record',async()=>assert.ok(status(await get('entries?day='+today),200).entries.some(x=>x.id===goal)));
 await check('guest cannot read owner record',async()=>assert.ok(!status(await get('entries?day='+today,'guest'),200).entries.some(x=>x.id===goal)));
@@ -108,4 +121,4 @@ await check('logout revokes session',async()=>{status(await write('logout','POST
 console.log((browserMode?'Browser QA: ':'Authenticated HTTP: ')+passed+' passed, '+failed+' failed');if(failed)process.exitCode=1;
 // original summary removed
 // console.log('Authenticated HTTP: '+passed+' passed, '+failed+' failed');if(failed)process.exitCode=1;
-}finally{await tls?.close();child?.kill();await pool.end()}
+}finally{await tls?.close();child?.kill();await pool.end();if(qaDir)await rm(qaDir,{recursive:true,force:true})}
