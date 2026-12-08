@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 const origin=process.argv[2]||'https://timebox.snowrealm.pet';
 if(!['https://timebox.snowrealm.pet','https://warmie-calendar.vercel.app'].includes(origin))throw Error('Unrecognized production origin');
-async function check(){
- const response=await fetch(origin+'/login',{headers:{Accept:'text/html'},redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(15000)});
+async function check(accept){
+ const response=await fetch(origin+'/login',{headers:{Accept:accept},redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(15000)});
  assert.equal(response.status,200,'Login document status');
  const csp=response.headers.get('content-security-policy')||'';
  const report=response.headers.get('content-security-policy-report-only')||'';
@@ -20,5 +20,5 @@ async function check(){
  assert.ok(inline.every(x=>x[1].match(/(?:^|\s)nonce\s*=\s*["']([^"']+)["']/i)?.[1]===nonce),'Document nonce mismatch');
  return nonce
 }
-const first=await check(),second=await check();assert.ok(first!==second,'Document nonce reused');
+const first=await check('text/html'),second=await check('*/*');assert.ok(first!==second,'Document nonce reused');
 console.log('PASS production document CSP, nonce consistency, nonce freshness, and private cache headers');

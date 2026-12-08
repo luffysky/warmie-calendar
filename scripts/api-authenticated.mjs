@@ -37,6 +37,16 @@ if(browserMode){const {startQaHttps}=await import('./qa-https.mjs');tls=await st
 await check('owner login and cookie security',()=>login('owner'));
 await check('guest login and cookie security',()=>login('guest'));
 if(!cookies.owner||!cookies.guest)throw Error('Cannot run authenticated checks without both sessions');
+await check('document CSP does not depend on Accept and excludes API and icons',async()=>{
+ const nonces=[];
+ for(const accept of ['text/html','*/*','application/json']){
+  const r=await fetch(backend+'/login',{headers:{Accept:accept},redirect:'manual',signal:AbortSignal.timeout(15000)});assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',/text\/html/);
+  const csp=r.headers.get('content-security-policy')||'';const nonce=csp.match(/'nonce-([A-Za-z0-9+/]{22}==)'/)?.[1];assert.ok(nonce,'Missing nonce for '+accept);assert.ok(csp.includes("'strict-dynamic'"));assert.ok(!csp.includes('connect-src'));
+  const html=await r.text(),inline=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(x=>!/(?:^|\s)src\s*=/i.test(x[1])&&x[2].trim());assert.ok(inline.length);assert.ok(inline.every(x=>x[1].match(/(?:^|\s)nonce\s*=\s*["']([^"']+)["']/i)?.[1]===nonce));nonces.push(nonce);
+ }
+ assert.equal(new Set(nonces).size,3);
+ for(const path of ['/api/pet-memory','/icon-192','/icon-512','/apple-icon','/sw.js']){const r=await fetch(backend+path,{headers:{Accept:'text/html'},redirect:'manual',signal:AbortSignal.timeout(15000)});assert.ok(!(r.headers.get('content-security-policy')||'').includes("'nonce-"),path);await r.arrayBuffer()}
+});
 await check('server render deduplicates session and layout reads per request',async()=>{
  for(const u of ['owner','guest','owner']){
   const before=(await readFile(countFile,'utf8')).length;

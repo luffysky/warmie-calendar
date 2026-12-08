@@ -1,5 +1,5 @@
-import {NextResponse} from 'next/server';import {randomBytes} from 'node:crypto';import {sessionFromToken,COOKIE} from './lib/auth';import {protectedAdminPath,canAccessAdmin,hiddenHtml} from './lib/admin-access';import {noncePolicies,enforceScriptCsp} from './lib/security-policy';
-function nextPage(req){const headers=new Headers(req.headers);headers.delete('x-timebox-nonce');headers.delete('content-security-policy');headers.delete('content-security-policy-report-only');const path=req.nextUrl.pathname;const page=!path.startsWith('/api/')&&!path.startsWith('/_next/')&&(req.headers.get('accept')||'').includes('text/html')&&!/\.[a-z0-9]+$/i.test(path);
+import {NextResponse} from 'next/server';import {randomBytes} from 'node:crypto';import {sessionFromToken,COOKIE} from './lib/auth';import {protectedAdminPath,canAccessAdmin,hiddenHtml} from './lib/admin-access';import {noncePolicies,enforceScriptCsp,isDocumentPath} from './lib/security-policy';
+function nextPage(req){const headers=new Headers(req.headers);headers.delete('x-timebox-nonce');headers.delete('content-security-policy');headers.delete('content-security-policy-report-only');const path=req.nextUrl.pathname;const page=isDocumentPath(path);
 if(!page||process.env.NODE_ENV!=='production')return NextResponse.next({request:{headers}});
 const nonce=randomBytes(16).toString('base64'),policy=noncePolicies(nonce);
 headers.set('x-timebox-nonce',nonce);
