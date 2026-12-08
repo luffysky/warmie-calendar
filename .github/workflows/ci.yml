@@ -73,4 +73,16 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Create disposable trusted loopback TLS
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/timebox-qa-tls"
+          cd "$RUNNER_TEMP/timebox-qa-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.crt -days 1 -subj '/CN=TimeBox disposable QA CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign'
+          openssl req -new -newkey rsa:2048 -nodes -keyout leaf.key -out leaf.csr -subj '/CN=127.0.0.1'
+          printf 'subjectAltName=IP:127.0.0.1\nbasicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\n' > leaf.ext
+          openssl x509 -req -in leaf.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out leaf.crt -days 1 -extfile leaf.ext
+          sudo install -m 0644 ca.crt /usr/local/share/ca-certificates/timebox-qa.crt
+          sudo update-ca-certificates
+          echo "QA_TLS_DIR=$RUNNER_TEMP/timebox-qa-tls" >> "$GITHUB_ENV"
       - run: npm run smoke:browser
