@@ -48,6 +48,7 @@ jobs:
         engine: [chromium, webkit]
     # Playwright 1.56 supports Ubuntu 24.04, not the current ubuntu-latest (26.04).
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18
