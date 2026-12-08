@@ -12,7 +12,8 @@
     "smoke:production": "node scripts/api-smoke.mjs",
     "smoke:authenticated": "node scripts/api-authenticated.mjs",
     "smoke:browser": "node scripts/api-authenticated.mjs --browser",
-    "smoke:csp:production": "node scripts/document-csp-smoke.mjs"
+    "smoke:csp:production": "node scripts/document-csp-smoke.mjs",
+    "assets:inventory": "node scripts/asset-inventory.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
