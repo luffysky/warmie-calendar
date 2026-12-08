@@ -9,7 +9,8 @@
     "start": "next start",
     "test": "node --test",
     "smoke:local": "node scripts/api-smoke.mjs --local",
-    "smoke:production": "node scripts/api-smoke.mjs"
+    "smoke:production": "node scripts/api-smoke.mjs",
+    "smoke:authenticated": "node scripts/api-authenticated.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
@@ -25,5 +26,8 @@
     "web-push": "3.6.7",
     "@fontsource/ma-shan-zheng": "^5.2.5",
     "three": "0.180.0"
+  },
+  "devDependencies": {
+    "pg": "8.16.3"
   }
 }
