@@ -4,3 +4,5 @@ CI starts a fresh PostgreSQL 18 service, refuses a database containing any calen
 Rebuild correction: 034 now includes the previously manually provisioned quote and override tables, their five existing RLS policies and media cover_id foreign key. Confirmed against production catalog metadata only; no live data copied. Production already has these objects; this change is for clean database rebuilds.
 
 Baseline 8ae496c passed 30/30 authenticated HTTP checks and all 36 migrations. Expanded coverage adds life tools, recurring events, layout/preset cap, player settings, reminders, game cap, quote concurrency and synthetic legacy media authorization; no real R2 calls or push delivery.
+
+Baseline d167ca6 passed all 50 authenticated checks. Added rig, pet interactions, room, wardrobe, push registration without external delivery, finance actions, released and birthday letters, scenes, packages, R2 validation and password change. Live external storage and push delivery remain separate.
