@@ -48,3 +48,6 @@ Asset inventory is now executable via npm run assets:inventory. See docs/ASSET-P
 
 ## 7. Resume procedure
 Read this file and the actual main branch head, check latest GitHub CI and Vercel deployment before claiming status. Review docs/performance-qa.md, docs/SEC-019-csp.md, docs/SEC-012-runtime-connection.md. Keep the unfinished checklist accurate after each stage. No real R2 retest, no credential bypass, no fabricated test results. Prefer an independent, synthetic test fixture for new work.
+
+## A01 progress
+Cat reference and 9 aligned layers generated in conversation, V1 package delivered; V2 calibrates tail/paw/ear/eye/accessory pivots, order and strengths with offline preview. Local Chromium file navigation was blocked by environment, so only offline sampled affine composition and syntax checks were executed. No production upload or final visual/Three.js acceptance. Rig editor now imports local validated JSON into the unsaved draft; CI pending. Keep asset files in private user delivery, not Git. Next: finalize cat motion acceptance, then doll reference and layers.
