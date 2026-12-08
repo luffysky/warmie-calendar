@@ -1,9 +1,10 @@
+import {apiJson as json} from '../../../../lib/api-response';
 import {boundedText,parseJsonObject,BodyTooLarge,BodyInvalid} from '../../../../lib/request-body';
 import {currentUser,validOrigin} from '../../../../lib/auth';
 import {scoped} from '../../../../lib/entries';
 import {validId} from '../../../../lib/entry-validation';
 export const dynamic='force-dynamic';
-const json=(x,s=200)=>Response.json(x,{status:s,headers:{'Cache-Control':'private, no-store'}});
+
 export async function POST(req){const u=await currentUser();if(!u||!validOrigin(req))return json({error:'无权限'},403);
 let p;try{const raw=await boundedText(req,2000);if(raw.length>2000)return json({error:'内容过长'},413);p=parseJsonObject(raw)}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'格式无效'},400)}
 if(!validId(p?.id)||!validId(p?.requestId)||!Number.isSafeInteger(p.amountFen)||p.amountFen<=0||p.amountFen>100000000000)return json({error:'金额或请求编号无效，请刷新页面'},400);

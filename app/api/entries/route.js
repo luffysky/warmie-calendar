@@ -1,10 +1,11 @@
+import {apiJson as json} from '../../../lib/api-response';
 import {boundedText,parseJsonObject,BodyTooLarge,BodyInvalid} from '../../../lib/request-body';
 import {currentUser,validOrigin} from '../../../lib/auth';
 import {listEntries,addEntry,editEntry,removeEntry,scoped} from '../../../lib/entries';
 import {validDay,validId,validatePayload} from '../../../lib/entry-validation';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
+
 async function body(req){const raw=await boundedText(req,24000);if(raw.length>24000)throw new Error('Too large');return parseJsonObject(raw)}
 export async function GET(req){const user=await currentUser();if(!user)return json({error:'未登录'},401);const day=new URL(req.url).searchParams.get('day');if(!validDay(day))return json({error:'日期无效'},400);try{return json({entries:await listEntries(user,day)})}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'读取失败'},503)}}
 export async function POST(req){if(!validOrigin(req))return json({error:'禁止访问'},403);const user=await currentUser();if(!user)return json({error:'未登录'},401);let data;try{data=await body(req)}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'格式无效'},400)}const payload=validatePayload(data?.kind,data?.payload);if(!validDay(data?.day)||!payload)return json({error:'请检查填写内容'},400);try{const [entry]=await addEntry(user,data.day,data.kind,payload);return json({entry},201)}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'保存失败'},503)}}

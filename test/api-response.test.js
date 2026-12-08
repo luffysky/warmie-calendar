@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {apiJson} from '../lib/api-response.js';
+test('success payload unchanged and no-store retained',async()=>{const r=apiJson({items:[]});assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'private, no-store');assert.deepEqual(await r.json(),{items:[]})});
+test('errors preserve human messages and application-specific codes',async()=>{assert.deepEqual(await apiJson({error:'请重试',code:'request_conflict'},409).json(),{error:'请重试',code:'request_conflict'});assert.deepEqual(await apiJson({error:'未登录'},401).json(),{error:'未登录',code:'AUTH_REQUIRED'})});
+test('version conflicts retain original fields',async()=>{const r=apiJson({epoch:3,ok:false},409);assert.deepEqual(await r.json(),{epoch:3,ok:false,error:'记录已变化或操作冲突',code:'CONFLICT'})});

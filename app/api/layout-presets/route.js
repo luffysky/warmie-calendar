@@ -1,6 +1,7 @@
+import {apiJson as json} from '../../../lib/api-response';
 import {boundedText,parseJsonObject,BodyTooLarge,BodyInvalid} from '../../../lib/request-body';
 import {currentUser,validOrigin} from '../../../lib/auth';import {scoped} from '../../../lib/entries';import {validLayout} from '../../../lib/widget-layout';import {validId} from '../../../lib/entry-validation';export const dynamic='force-dynamic';
-const json=(x,s=200)=>Response.json(x,{status:s,headers:{'Cache-Control':'private, no-store'}});
+
 const name=v=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=60?v.trim():null;
 export async function GET(){const u=await currentUser();if(!u)return json({error:'未登录'},401);try{const rows=await scoped(u,sql=>sql`SELECT id,name,updated_at FROM public.calendar_layout_presets WHERE user_id=${u} AND archived_at IS NULL ORDER BY updated_at DESC,id`);return json({items:rows})}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'读取版面失败'},503)}}
 export async function POST(req){const u=await currentUser();if(!u||!validOrigin(req))return json({error:'无权限'},403);try{const raw=await boundedText(req,35000);if(raw.length>35000)return json({error:'版面过大'},413);const p=parseJsonObject(raw),n=name(p.name);if(!n||!validLayout(p.config))return json({error:'版面名称或配置无效'},400);const [r]=await scoped(u,sql=>sql`SELECT * FROM public.calendar_create_layout_preset(${u},${n},${JSON.stringify(p.config)}::jsonb)`);return r?json({item:r},201):json({error:'最多保存30套版面'},409)}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'保存失败'},503)}}

@@ -1,9 +1,10 @@
+import {apiJson as json} from '../../../lib/api-response';
 import {currentUser} from '../../../lib/auth';
 import {scoped} from '../../../lib/entries';
 import {today} from '../../../lib/calendar';
 import {insightKinds,insightCursor,insightPageSize} from '../../../lib/insight-pagination';
 export const dynamic='force-dynamic';
-const json=(x,s=200)=>Response.json(x,{status:s,headers:{'Cache-Control':'private, no-store'}});
+
 export async function GET(req){const u=await currentUser();if(!u)return json({error:'未登录'},401);const day=today(),q=new URL(req.url).searchParams,kind=q.get('kind'),cursor=insightCursor(q);if(kind!==null&&!insightKinds.includes(kind)||cursor===false||kind===null&&cursor!==null)return json({error:'筛选条件无效'},400);
 try{
 const rows=await scoped(u,sql=>sql`SELECT id,day::text,kind,payload,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at FROM public.calendar_entries WHERE user_id=${u}
