@@ -1,3 +1,4 @@
+import {apiJson as json} from '../../../lib/api-response';
 import {currentUser} from '../../../lib/auth';
 import {scoped} from '../../../lib/entries';
 import {validDay} from '../../../lib/entry-validation';
@@ -8,7 +9,7 @@ import {selectWorld} from '../../../lib/world-selection';
 import {dateTheme} from '../../../lib/theme';
 import {celebrationActive} from '../../../lib/celebration-date';
 export const dynamic='force-dynamic';
-const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'private, no-store'}});
+
 export async function GET(req){const user=await currentUser();if(!user)return json({error:'未登录'},401);const q=new URL(req.url).searchParams,day=q.get('day');if(!validDay(day))return json({error:'无效日期'},400);
  const actual=today(),preview=user==='owner'&&q.get('preview')==='1',celebrate=preview||day===actual&&celebrationActive(process.env.CELEBRATION_START_DATE,actual);
  const info=dayInfo(parse(day)),theme=dateTheme(day,info),keys=stagedKeys(sceneKeys(day,info,theme,celebrate),q.get('stage'),celebrate);
