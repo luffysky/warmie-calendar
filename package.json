@@ -10,7 +10,8 @@
     "test": "node --test",
     "smoke:local": "node scripts/api-smoke.mjs --local",
     "smoke:production": "node scripts/api-smoke.mjs",
-    "smoke:authenticated": "node scripts/api-authenticated.mjs"
+    "smoke:authenticated": "node scripts/api-authenticated.mjs",
+    "smoke:browser": "node scripts/api-authenticated.mjs --browser"
   },
   "dependencies": {
     "next": "^16.0.0",
@@ -28,6 +29,7 @@
     "three": "0.180.0"
   },
   "devDependencies": {
-    "pg": "8.16.3"
+    "pg": "8.16.3",
+    "playwright": "1.56.1"
   }
 }

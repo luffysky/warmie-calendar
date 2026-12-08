@@ -29,6 +29,8 @@ for(const name of (await readdir('db')).filter(x=>/^\d+_.*\.sql$/.test(x)).sort(
 for(const u of ['owner','guest'])await pool.query('INSERT INTO public.calendar_accounts(user_id,username,password_hash,must_change) VALUES($1,$2,$3,false)',[u,'qa-'+u,hash(passwords[u])]);
 const env={PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',TIMEBOX_QA:'1',QA_POSTGRES_PASSWORD:process.env.QA_POSTGRES_PASSWORD,APP_ORIGIN:origin,DATABASE_URL:'postgresql://qa:qa@qa-neon.invalid/timebox_qa',CELEBRATION_START_DATE:tomorrow,NODE_OPTIONS:'--import='+resolve('scripts/qa-db-preload.mjs')};
 child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3418'],{env,stdio:['ignore','inherit','inherit']});let ready=false;for(let i=0;i<60;i++){if(child.exitCode!==null)throw Error('QA Next exited');try{if((await request('entries')).status===401){ready=true;break}}catch{}await delay(500)}assert.ok(ready,'QA Next not ready');
+const browserMode=process.argv.includes('--browser');
+if(browserMode){const {browserQA}=await import('./browser-qa.mjs');await browserQA({origin,passwords,check})}else{
 await check('owner login and cookie security',()=>login('owner'));
 await check('guest login and cookie security',()=>login('guest'));
 if(!cookies.owner||!cookies.guest)throw Error('Cannot run authenticated checks without both sessions');
@@ -101,5 +103,8 @@ await check('R2 upload validation without storage calls',async()=>{status(await 
 await check('password mismatch keeps session valid',async()=>{const next=pass();const r=await write('account/password','POST',{oldPassword:passwords.guest,newPassword:next,confirm:'mismatch'},'guest',{form:true});status(r,303);assert.equal(new URL(r.location,origin).searchParams.get('error'),'1');status(await get('pet-state','guest'),200)});
 await check('password change revokes old guest sessions',async()=>{const old=cookies.guest,next=pass();const r=await write('account/password','POST',{oldPassword:passwords.guest,newPassword:next,confirm:next},'guest',{form:true});status(r,303);assert.equal(new URL(r.location,origin).searchParams.get('changed'),'1');assert.equal(cookies.guest,old);status(await get('pet-state','guest'),401);await login('guest',next);status(await get('pet-state','guest'),200);status(await get('pet-state'),200)});
 await check('logout revokes session',async()=>{status(await write('logout','POST',{}),303);status(await get('entries?day='+today),401)});
-console.log('Authenticated HTTP: '+passed+' passed, '+failed+' failed');if(failed)process.exitCode=1;
+}
+console.log((browserMode?'Browser QA: ':'Authenticated HTTP: ')+passed+' passed, '+failed+' failed');if(failed)process.exitCode=1;
+// original summary removed
+// console.log('Authenticated HTTP: '+passed+' passed, '+failed+' failed');if(failed)process.exitCode=1;
 }finally{child?.kill();await pool.end()}
