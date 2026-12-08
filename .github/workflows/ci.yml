@@ -85,5 +85,14 @@ jobs:
           openssl x509 -req -in leaf.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out leaf.crt -days 1 -extfile leaf.ext
           sudo install -m 0644 ca.crt /usr/local/share/ca-certificates/timebox-qa.crt
           sudo update-ca-certificates
+          # Chromium's service worker fetch validates the certificate independently of page navigation.
+          sudo apt-get install -y libnss3-tools
+          mkdir -p "$HOME/.pki/nssdb"
+          if [ ! -f "$HOME/.pki/nssdb/cert9.db" ]; then
+            certutil -N -d "sql:$HOME/.pki/nssdb" --empty-password
+          fi
+          certutil -A -d "sql:$HOME/.pki/nssdb" -n 'TimeBox disposable QA CA' -t 'C,,' -i ca.crt
+          certutil -L -d "sql:$HOME/.pki/nssdb" -n 'TimeBox disposable QA CA' >/dev/null
+          openssl verify -CAfile ca.crt -verify_ip 127.0.0.1 leaf.crt
           echo "QA_TLS_DIR=$RUNNER_TEMP/timebox-qa-tls" >> "$GITHUB_ENV"
       - run: npm run smoke:browser
