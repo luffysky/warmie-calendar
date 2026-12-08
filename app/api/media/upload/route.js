@@ -1,3 +1,4 @@
+import {boundedJson,BodyTooLarge,BodyInvalid} from '../../../../lib/request-body';
 import {currentUser,validOrigin} from '../../../../lib/auth';
 import {scoped} from '../../../../lib/entries';
 import {celebrationUnlockAllowed} from '../../../../lib/scene-keys';
@@ -7,7 +8,7 @@ import {begin,partUrl,allParts,complete,abort,head,probe} from '../../../../lib/
 import {randomUUID} from 'node:crypto';
 export const runtime='nodejs';export const dynamic='force-dynamic';export const maxDuration=60;
 const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'private, no-store'}});
-export async function POST(req){const user=await currentUser();if(!validOrigin(req)||!user)return json({error:'无权限'},403);let p;try{p=await req.json()}catch{return json({error:'格式无效'},400)}try{
+export async function POST(req){const user=await currentUser();if(!validOrigin(req)||!user)return json({error:'无权限'},403);let p;try{p=await boundedJson(req,16384)}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'格式无效'},400)}try{
  if(p.action==='test'){if(user!=='owner')return json({error:'无权限'},403);await probe();return json({ok:true})}
  if(p.action==='start'){const m=uploadMeta(user==='owner'?p:{...p,theme:'library'});if(!m||!celebrationUnlockAllowed(m.theme,m.day,process.env.CELEBRATION_START_DATE)||user==='guest'&&!['music','video','image'].includes(m.kind))return json({error:'请检查素材类型、大小、名称和日期'},400);const id=randomUUID(),key='timebox/media/'+id;const upload=await begin(key,m.mime);try{await scoped(user,sql=>sql`INSERT INTO public.calendar_media(id,kind,title,theme_key,mime,content,unlock_day,published,object_key,byte_size,upload_id,upload_state,original_name,uploader_id) VALUES(${id},${m.kind},${m.title},${m.theme},${m.mime},NULL,${m.day},false,${key},${m.size},${upload},'uploading',${m.name},${user})`)}catch(e){await abort(key,upload).catch(()=>{});throw e}return json({id,...plan(m.size)},201)}
  if(!validId(p.id))return json({error:'无效编号'},400);
