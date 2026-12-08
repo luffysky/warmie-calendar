@@ -12,5 +12,5 @@ else if(method==='PATCH'){op='edit';if(!validMemoryId(p.id)||!memoryActions.incl
 else if(p.reset===true){op='reset';if(!validMemoryId(p.requestId))throw Error()}
 else {op='delete';if(!validMemoryId(p.id))throw Error()}
 }catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'格式无效，请刷新页面'},400)}
-try{const [row]=await scoped(u,sql=>sql`SELECT public.calendar_memory_apply(${u},${p.epoch},${op},${JSON.stringify(p)}::jsonb) AS result`);return json(row.result,row.result.ok?200:409)}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'同步失败'},503)}}
+try{const [row]=await scoped(u,sql=>sql`SELECT public.calendar_memory_apply(${u},${p.epoch},${op},${JSON.stringify(p)}::jsonb) AS result`);return json(row.result,row.result.ok?200:row.result.code==='RATE_LIMITED'?429:409)}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'同步失败'},503)}}
 export const POST=req=>write(req,'POST');export const PATCH=req=>write(req,'PATCH');export const DELETE=req=>write(req,'DELETE');
