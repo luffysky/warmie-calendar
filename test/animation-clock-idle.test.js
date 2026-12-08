@@ -1,0 +1,6 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createAnimationClock} from '../lib/animation-clock.js';
+function fixture(){let id=0,hidden=false;const pending=new Map();const c=createAnimationClock({request:fn=>{pending.set(++id,fn);return id},cancel:i=>pending.delete(i),hidden:()=>hidden});return {c,pending,step(t){const f=[...pending.values()];pending.clear();f.forEach(fn=>fn(t))},hide(v){hidden=v;c.visibility()}}}
+test('offscreen jobs sleep and wake on intersection',()=>{const f=fixture();let visible=false,draws=0;const remove=f.c.add(()=>draws++,{visible:()=>visible,idleWhenInvisible:true});assert.equal(f.pending.size,0);visible=true;f.c.visibility();assert.equal(f.pending.size,1);f.step(100);assert.equal(draws,1);visible=false;f.c.visibility();assert.equal(f.pending.size,0);visible=true;f.c.visibility();f.step(500);assert.equal(draws,2);f.hide(true);assert.equal(f.pending.size,0);f.hide(false);assert.equal(f.pending.size,1);remove();assert.equal(f.pending.size,0)});
+test('legacy jobs and visible jobs share one frame',()=>{const f=fixture();let n=0;const a=f.c.add(()=>n++,{visible:()=>false});const b=f.c.add(()=>n++);assert.equal(f.pending.size,1);f.step(100);assert.equal(n,1);a();b();assert.equal(f.pending.size,0)});
