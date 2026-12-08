@@ -1,9 +1,10 @@
+import {apiJson as json} from '../../../lib/api-response';
 import {boundedText,parseJsonObject,BodyTooLarge,BodyInvalid} from '../../../lib/request-body';
 import {currentUser,validOrigin} from '../../../lib/auth';
 import {scoped} from '../../../lib/entries';
 import {validMemoryEvent,validMemoryId,memoryActions,memorySummaryFromCounts} from '../../../lib/pet-memory';
 export const dynamic='force-dynamic';export const runtime='nodejs';
-const json=(x,s=200)=>Response.json(x,{status:s,headers:{'Cache-Control':'private, no-store'}});
+
 export async function GET(){const u=await currentUser();if(!u)return json({error:'未登录'},401);try{const [row]=await scoped(u,sql=>sql`SELECT COALESCE((SELECT epoch FROM public.calendar_pet_memory_epoch WHERE user_id=${u}),0) AS epoch,COALESCE((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.created_at DESC,m.id DESC) FROM (SELECT id,action,created_at FROM public.calendar_pet_memory WHERE user_id=${u} AND deleted_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 200) m),'[]'::jsonb) AS items,COALESCE((SELECT jsonb_object_agg(action,n) FROM (SELECT action,count(*)::integer AS n FROM public.calendar_pet_memory WHERE user_id=${u} AND deleted_at IS NULL GROUP BY action) totals),'{}'::jsonb) AS counts`);return json({epoch:row.epoch,items:row.items,summary:memorySummaryFromCounts(row.counts)})}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'记忆暂不可用'},503)}}
 async function write(req,method){const u=await currentUser();if(!u||!validOrigin(req))return json({error:'无权限'},403);let p,op;try{const raw=await boundedText(req,12000);if(raw.length>12000)throw Error();p=parseJsonObject(raw);if(!Number.isSafeInteger(p.epoch)||p.epoch<0||p.epoch>2147483647)throw Error();
 if(method==='POST'){op='append';if(!Array.isArray(p.events)||p.events.length<1||p.events.length>30||!p.events.every(validMemoryEvent))throw Error();p.events=p.events.map(({id,action})=>({id,action}))}

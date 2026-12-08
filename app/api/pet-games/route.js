@@ -1,6 +1,7 @@
+import {apiJson as json} from '../../../lib/api-response';
 import {boundedText,parseJsonObject,BodyTooLarge,BodyInvalid} from '../../../lib/request-body';
 import {currentUser,validOrigin} from '../../../lib/auth';import {scoped} from '../../../lib/entries';import {today} from '../../../lib/calendar';import {validId} from '../../../lib/entry-validation';import {games,makeChallenge,scoreGame,collectionStats} from '../../../lib/pet-games';import {randomInt} from 'node:crypto';
-export const dynamic='force-dynamic';export const runtime='nodejs';const json=(x,s=200)=>Response.json(x,{status:s,headers:{'Cache-Control':'private, no-store'}});
+export const dynamic='force-dynamic';export const runtime='nodejs';
 async function stats(u){const rows=await scoped(u,sql=>sql`SELECT game,count(*)::int AS played,max(score)::int AS best FROM public.calendar_pet_games WHERE user_id=${u} AND finished_at IS NOT NULL GROUP BY game`);return collectionStats(rows)}
 export async function GET(){const u=await currentUser();if(!u)return json({error:'未登录'},401);try{return json({collection:await stats(u)})}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'收藏读取失败'},503)}}
 export async function POST(req){const u=await currentUser();if(!u||!validOrigin(req))return json({error:'无权限'},403);let p;try{const raw=await boundedText(req,4000);if(raw.length>4000)throw Error();p=parseJsonObject(raw)}catch(e){if(e instanceof BodyTooLarge)return json({error:'请求过大'},413);if(e instanceof BodyInvalid)return json({error:'格式无效'},400);return json({error:'格式无效'},400)}
