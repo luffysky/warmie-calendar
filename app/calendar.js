@@ -8,10 +8,10 @@ const tiles=[['日程','event','◷','安排今天的时间'],['待办','todo','
 export default function Calendar({initial,owner=false,celebration=false,adminLink=null,initialLayout=null}){
  const [config,setConfig]=useState(initialLayout||defaults());
  const [selected,setSelected]=useState(initial),[mode,setMode]=useState('日历'),[now,setNow]=useState(initial),[immersive,setImmersive]=useState(false),[lifeKind,setLifeKind]=useState('event'),[menu,setMenu]=useState(false),[paused,setPaused]=useState(false);
- const clock=useClock(),hour=Number(clock.slice(0,2)),night=hour<6||hour>=19,close=useCallback(()=>setImmersive(false),[]);
+ const clock=useClock(false),hour=Number(clock.slice(0,2)),night=hour<6||hour>=19,close=useCallback(()=>setImmersive(false),[]);
  useEffect(()=>{let previous=initial;const timer=setInterval(()=>{const t=today();if(t!==previous){const old=previous;setSelected(s=>s===old?t:s);setNow(t);previous=t}},15000);return()=>clearInterval(timer)},[initial]);
- const d=parse(selected),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,info=dayInfo(d),theme=dateTheme(selected,info),{scene,poster,music}=useScene(selected);
- const dailyQuote=useDailyQuote(selected);
+ const d=parse(selected),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,info=dayInfo(d),theme=dateTheme(selected,info),{scene,poster,music}=useScene(selected,false,null,!immersive);
+ const dailyQuote=useDailyQuote(selected,!immersive);
  function go(n){setSelected(key(mode==='年历'?shiftMonth(d,12*n):mode==='月历'?shiftMonth(d,n):addDays(d,n*(mode==='周历'?7:1))))}
  function choose(date,next='日历'){setSelected(key(date));setMode(next)}
  function jump(kind){setLifeKind(kind);setMode('日历');if(!config.enabled.includes('life'))setConfig(v=>toggle(v,'life'));setTimeout(()=>document.getElementById('life-section')?.scrollIntoView({behavior:'smooth',block:'start'}),80)}
