@@ -11,6 +11,8 @@ const securityHeaders = [
 ];
 export default {
   poweredByHeader: false,
+  // Preserve the native driver module instance for Node transport configuration.
+  serverExternalPackages: ['@neondatabase/serverless'],
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
