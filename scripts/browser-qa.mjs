@@ -1,9 +1,13 @@
 // Runs only against the disposable local Next.js/PostgreSQL fixture.
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
+import {randomUUID} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 export async function browserQA({origin,passwords,check}){
  if(origin!=='http://127.0.0.1:3418'||process.env.TIMEBOX_QA!=='1')throw Error('Browser QA requires loopback fixture');
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const engine=process.env.QA_BROWSER||'chromium';if(!['chromium','webkit'].includes(engine))throw Error('Unknown browser engine');
+ const browser=await (engine==='webkit'?webkit:chromium).launch({headless:true,...(engine==='chromium'?{args:['--no-sandbox']}:{})});
+ console.log('Browser engine: '+engine);
  const profiles=[{name:'desktop',viewport:{width:1440,height:900},label:'桌面'},{name:'tablet',viewport:{width:820,height:1180},label:'平板',hasTouch:true},{name:'mobile',viewport:{width:390,height:844},label:'手机',hasTouch:true,isMobile:true,deviceScaleFactor:2}];
  const errors=[],reports=new Set();
  const visible=async locator=>{await locator.waitFor({state:'visible',timeout:15000})};
@@ -14,13 +18,32 @@ export async function browserQA({origin,passwords,check}){
  try{for(const profile of profiles){const {context,page}=await setup(profile);try{
  await check(profile.name+' login and responsive home',async()=>{await page.goto(origin+'/');await page.waitForURL(origin+'/login');await layout(page);await signIn(page,'owner');await visible(page.getByText('MY TIME · '+profile.label+'版面',{exact:true}));await layout(page);await collect(page)});
  await check(profile.name+' calendar view switching',async()=>{await page.goto(origin+'/');await visible(page.locator('.tb-calendar'));for(const mode of ['月历','周历','年历','日历']){await page.locator('.tb-segments').getByRole('button',{name:mode,exact:true}).click();await page.locator('.tb-segments .on').filter({hasText:mode}).waitFor();await layout(page)}await collect(page)});
- await check(profile.name+' private subpages and scrolling',async()=>{for(const [path,title] of [['collection','时光收藏馆'],['surprises','时光信箱'],['stats','我的生活统计'],['reminders','时光提醒中心'],['quote-history','语录回忆'],['account/password','修改密码']]){const r=await page.goto(origin+'/'+path);assert.equal(r.status(),200,path);await visible(page.getByRole('heading',{name:title,exact:true}));await layout(page);await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await collect(page)}});
+ await check(profile.name+' private subpages and scrolling',async()=>{for(const [path,title] of [['collection','时光收藏馆'],['surprises','时光信箱'],['stats','我的生活统计'],['reminders','时光提醒中心'],['quote-history','语录回忆'],['account/password','修改密码']]){const r=await page.goto(origin+'/'+path);assert.equal(r.status(),200,path);await visible(page.getByRole('heading',{name:title,exact:true,level:1}));await layout(page);await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await collect(page)}});
  await check(profile.name+' pet panel open and close',async()=>{await page.goto(origin+'/');await visible(page.getByRole('button',{name:'打开小窝',exact:true}));await page.getByRole('button',{name:'打开小窝',exact:true}).click();const panel=page.getByRole('region',{name:'小猫的小窝'});await visible(panel);await panel.getByRole('button',{name:'回忆',exact:true}).click();await visible(panel.getByRole('heading',{name:'一起生活的回忆'}));await panel.getByRole('button',{name:'收起小窝'}).click();await panel.waitFor({state:'hidden'});await collect(page)});
  }finally{await context.close()}}
  const {context,page}=await setup(profiles[0]);const guest=await setup(profiles[0]);try{
  await check('browser owner journal creation and persistence',async()=>{await signIn(page,'owner');const life=page.locator('#life-section');await life.scrollIntoViewIfNeeded();await life.locator('.life-upgrade-tabs').getByRole('button',{name:/日记/}).click();await life.getByLabel('标题',{exact:true}).fill('QA browser private journal');await life.getByRole('button',{name:'添加记录',exact:true}).click();await visible(life.locator('.entry-list').getByText('QA browser private journal',{exact:true}));await page.reload();await life.locator('.life-upgrade-tabs').getByRole('button',{name:/日记/}).click();await visible(life.locator('.entry-list').getByText('QA browser private journal',{exact:true}));await collect(page)});
  await check('browser guest cannot see owner journal or admin entry',async()=>{await signIn(guest.page,'guest');const life=guest.page.locator('#life-section');await life.locator('.life-upgrade-tabs').getByRole('button',{name:/日记/}).click();await visible(life.getByText('没有符合条件的记录。'));assert.equal(await life.locator('.entry-list').getByText('QA browser private journal',{exact:true}).count(),0);assert.equal(await guest.page.getByRole('link',{name:'语录管理',exact:true}).count(),0);await collect(guest.page)});
  await check('browser layout save and reload',async()=>{await page.goto(origin+'/');await page.getByRole('button',{name:/自定义版面/}).click();await page.getByRole('button',{name:'保存版面',exact:true}).click();await visible(page.getByText('版面已同步',{exact:true}));await page.reload();await visible(page.locator('.tb-calendar'));await collect(page)});
+ if(engine==='chromium'){
+ const prefix='timebox-pet-memory-v3:owner:';
+ const until=async(fn,label,ms=15000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await delay(200)}throw Error(label)};
+ const cloud=async p=>p.evaluate(async()=>{const r=await fetch('/api/pet-memory',{cache:'no-store'});if(!r.ok)throw Error('memory read');return r.json()});
+ const pending=async p=>p.evaluate(prefix=>Object.keys(localStorage).filter(k=>k.startsWith(prefix+'op:')).length,prefix);
+ const openMemory=async p=>{await p.getByRole('button',{name:'打开小窝',exact:true}).click();const panel=p.getByRole('region',{name:'小猫的小窝'});await visible(panel);await panel.getByRole('button',{name:'回忆',exact:true}).click();await visible(panel.getByRole('heading',{name:'一起生活的回忆'}));await until(()=>p.evaluate(prefix=>localStorage.getItem(prefix+'epoch')!==null,prefix),'memory epoch missing');return panel};
+ let offlineId;
+ await check('browser offline memory edit survives reconnect',async()=>{
+  await page.goto(origin+'/');const initial=await cloud(page);offlineId=randomUUID();const r=await page.evaluate(async({id,epoch})=>{const r=await fetch('/api/pet-memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({epoch,events:[{id,action:'pet'}]})});return r.status},{id:offlineId,epoch:initial.epoch});assert.equal(r,200);
+  await page.reload();const panel=await openMemory(page);const article=panel.locator('article').filter({hasText:'摸摸头'}).first();await visible(article);await context.setOffline(true);try{await article.getByLabel('更改记录').selectOption('play');await until(async()=>await pending(page)>0,'offline operation not persisted');assert.ok(await page.evaluate(()=>!navigator.onLine))}finally{await context.setOffline(false)}
+  await panel.getByRole('button',{name:'立即同步'}).click();await until(async()=>{const x=await cloud(page);return x.items.some(i=>i.id===offlineId&&i.action==='play')&&await pending(page)===0},'offline edit not synchronized',40000);
+ });
+ await check('browser same-account tabs share queued edits',async()=>{
+  assert.ok(offlineId,'offline fixture missing');await page.goto(origin+'/');const panel=await openMemory(page);const other=await context.newPage();try{await other.goto(origin+'/');const second=await openMemory(other);await visible(second.locator('article').filter({hasText:'一起玩'}).first());await page.bringToFront();const article=panel.locator('article').filter({hasText:'一起玩'}).first();await visible(article);await context.setOffline(true);try{await article.getByLabel('更改记录').selectOption('sleep');await until(async()=>await pending(other)>0,'shared queue not visible in other tab');await visible(second.getByText(/待同步 [1-9][0-9]* 条/));}finally{await context.setOffline(false)}
+  await page.bringToFront();await panel.getByRole('button',{name:'立即同步'}).click();await until(async()=>{const x=await cloud(page);return x.items.some(i=>i.id===offlineId&&i.action==='sleep')&&await pending(page)===0},'multi-tab edit not synchronized',40000);assert.equal((await cloud(page)).items.filter(i=>i.id===offlineId).length,1);
+  }finally{await other.close()}
+ });
+ await check('service worker does not cache private pages or API',async()=>{await page.goto(origin+'/');await page.evaluate(async()=>{await navigator.serviceWorker.ready});await page.evaluate(async()=>{await fetch('/api/pet-memory',{cache:'no-store'});await fetch('/api/entries?day=2026-12-08',{cache:'no-store'})});const urls=await page.evaluate(async()=>{const out=[];for(const name of await caches.keys()){if(!name.startsWith('timebox-public-'))continue;const c=await caches.open(name);for(const r of await c.keys())out.push(new URL(r.url).pathname)}return out});assert.ok(urls.includes('/offline.html'));assert.ok(urls.every(x=>x==='/offline.html'||x==='/calendar-icon.svg'||x.startsWith('/_next/static/')),JSON.stringify(urls))});
+ }
  await check('browser logout and private route redirect',async()=>{await page.goto(origin+'/account/password');await page.getByRole('button',{name:'退出登录',exact:true}).click();await page.waitForURL(origin+'/login');await page.goto(origin+'/collection');await page.waitForURL(origin+'/login');await visible(page.getByRole('heading',{name:'时光之门'}))});
  }finally{await context.close();await guest.context.close()}
  await check('browser runtime errors and enforced CSP',async()=>assert.deepEqual(errors,[]));
