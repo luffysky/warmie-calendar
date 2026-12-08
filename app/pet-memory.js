@@ -17,11 +17,12 @@ export function usePetMemory(account){
  let e=op.epoch;
  if(op.afterReset){const receipt=localStorage.getItem(prefix+'reset:'+op.afterReset);if(receipt===null)break;e=Number(receipt)}
  const reset=op.method==='DELETE'&&op.payload.reset===true;
- if(!reset&&e!==current){localStorage.removeItem(key);discarded=true;continue}
+ if(e<0||!reset&&e!==current){if(reset)localStorage.setItem(prefix+'reset:'+op.opId,String(-1));localStorage.removeItem(key);discarded=true;continue}
  const batch=op.method==='POST'?appendBatch(queued,i).filter(x=>localStorage.getItem(prefix+'op:'+x.opId)):[op];
+ if(!batch.length)continue;
  const payload=op.method==='POST'?{events:batch.map(x=>x.payload),epoch:e}:{...op.payload,epoch:e,...(reset?{requestId:op.opId}:{})};
  const r=await fetch('/api/pet-memory',{method:op.method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const j=await r.json();if(g!==generation.current)return;
- if(r.status===409){current=j.epoch;epoch.current=current;localStorage.setItem(prefix+'epoch',String(current));if(reset)localStorage.setItem(prefix+'reset:'+op.opId,String(-1));localStorage.removeItem(key);discarded=true;continue}
+ if(r.status===409){changed=true;current=j.epoch;epoch.current=current;localStorage.setItem(prefix+'epoch',String(current));if(reset)localStorage.setItem(prefix+'reset:'+op.opId,String(-1));localStorage.removeItem(key);discarded=true;continue}
  if(!r.ok)throw Error();changed=true;
  current=j.epoch;epoch.current=current;localStorage.setItem(prefix+'epoch',String(current));if(reset)localStorage.setItem(prefix+'reset:'+op.opId,String(j.resetEpoch));for(const x of batch)localStorage.removeItem(prefix+'op:'+x.opId);if(op.method==='POST')i+=appendBatch(queued,i).length-1;
  }
