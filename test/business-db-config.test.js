@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {businessConnectionString} from '../lib/business-db-config.js';
+test('dedicated connection is preferred',()=>{assert.equal(businessConnectionString({DATABASE_RUNTIME_URL:'postgres://runtime',DATABASE_URL:'postgres://owner'}),'postgres://runtime')});
+test('required mode never falls back to privileged credential',()=>{assert.throws(()=>businessConnectionString({DATABASE_RUNTIME_REQUIRED:'true',DATABASE_URL:'postgres://owner'}),/Dedicated/)});test('legacy configuration remains compatible during migration',()=>{assert.equal(businessConnectionString({DATABASE_URL:'postgres://owner'}),'postgres://owner');assert.throws(()=>businessConnectionString({}),/not configured/)});
