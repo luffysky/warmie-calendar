@@ -12,7 +12,7 @@ export default function BirthdayLetter({onReplay}){
  <div className={'birthday-envelope '+(busy?'envelope-opening':'')} aria-hidden="true"><i/><span>♡</span></div>
  {items===null&&!error?<p>正在寻找来信…</p>:items?.length?items.map(x=><button className="birthday-primary" key={x.id} disabled={busy} onClick={e=>open(x.id,e)}>{busy?'正在打开…':'打开 · '+x.title}</button>):<p>暂时没有已解锁的生日来信。</p>}
  {error&&<><p role="alert">{error}</p><button className="birthday-replay" disabled={busy} onClick={()=>setRetry(v=>v+1)}>重新读取来信</button></>}
- <div><Link className="birthday-replay" href="/surprises">时光信箱</Link><button className="birthday-replay" onClick={onReplay}>重温仪式</button></div>
+ <div><Link prefetch={false} className="birthday-replay" href="/surprises">时光信箱</Link><button className="birthday-replay" onClick={onReplay}>重温仪式</button></div>
  {opened&&<dialog ref={dialog} className="birthday-reading-dialog" aria-labelledby="birthday-letter-title" onCancel={e=>{e.preventDefault();setOpened(null)}}><div className="birthday-reading-shell"><header className="birthday-reading-top"><span>TIMEBOX · 专属来信</span><button type="button" autoFocus onClick={()=>setOpened(null)} aria-label="收起信纸">×</button></header><article className="birthday-paper letter-paper birthday-reading-paper" data-paper={opened.paper_style||'rose'}><div className="section-tag">A LETTER FOR YOU</div><h2 id="birthday-letter-title">{opened.title}</h2><div className="birthday-letter-body">{opened.body}</div><footer className="birthday-letter-ending"><span className="birthday-heart-seal" aria-hidden="true">♡</span><p>生日快乐，暖宝 ♡</p></footer></article><button className="birthday-reading-close" onClick={()=>setOpened(null)}>收起信纸</button></div></dialog>}
  </div>
 }

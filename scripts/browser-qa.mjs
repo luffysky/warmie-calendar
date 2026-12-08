@@ -54,9 +54,18 @@ export async function browserQA({origin,passwords,check}){
  for(const [p,role,title] of [[page,'owner','管理后台'],[guest.page,'guest','个人管理中心']]){
   const url=origin+'/admin-qa-'+role;
   const r=await p.goto(url);assert.equal(r.status(),200);assert.ok((r.headers()['content-security-policy']||'').includes("'nonce-"));await visible(p.getByRole('heading',{name:title,exact:true,level:1}));await collect(p);
-  const media=await p.goto(url+'/media');assert.equal(media.status(),200);assert.ok((media.headers()['content-security-policy']||'').includes("'nonce-"));await visible(p.getByRole('heading',{name:'时光收藏馆',exact:true,level:1}));await collect(p);
-  const denied=await p.goto(origin+'/admin-qa-'+(role==='owner'?'guest':'owner'));assert.equal(denied.status(),404);await settled(p);
+  const media=await p.goto(url+'/media');assert.equal(media.status(),200);assert.ok((media.headers()['content-security-policy']||'').includes("'nonce-"));await visible(p.getByRole('heading',{name:'私人素材管理',exact:true,level:1}));await visible(p.getByRole('heading',{name:'添加新收藏',exact:true}));assert.equal(await p.getByRole('button',{name:'测试 R2 连接',exact:true}).count(),role==='owner'?1:0);await collect(p);
+  for(const suffix of ['','/media']){const denied=await p.goto(origin+'/admin-qa-'+(role==='owner'?'guest':'owner')+suffix);assert.equal(denied.status(),404);await settled(p)}
  }
+ });
+ await check('owner quote studio and seven-stage birthday preview under strict CSP',async()=>{
+ const q=await page.goto(origin+'/quote-studio');assert.equal(q.status(),200);assert.ok((q.headers()['content-security-policy']||'').includes("'nonce-"));await visible(page.getByRole('heading',{name:'每日暖心语录',exact:true,level:1}));await collect(page);
+ const qGuest=await guest.page.goto(origin+'/quote-studio');assert.equal(qGuest.status(),404);await settled(guest.page);
+ const r=await page.goto(origin+'/celebration');assert.equal(r.status(),200);assert.ok((r.headers()['content-security-policy']||'').includes("'nonce-"));await visible(page.getByText('管理员预览',{exact:true}));
+ const steps=[['今天，有一点特别。','开启今天的惊喜'],['有一份礼物，等你打开。','打开礼物'],['生日快乐！','准备许愿'],['许一个自己的愿望。','吹灭蜡烛'],['愿望已经出发了。','迎接新的时光'],['新的一岁，快乐优先。','看看最后的惊喜']];
+ for(const [title,action] of steps){await visible(page.getByRole('heading',{name:title,exact:true,level:1}));await collect(page);await delay(500);await page.getByRole('button',{name:action+' ✧',exact:true}).click()}
+ await visible(page.getByRole('heading',{name:'还有一封信，留给今天的你。',exact:true,level:1}));await visible(page.getByRole('button',{name:'重温仪式',exact:true}));await collect(page);
+ await guest.page.goto(origin+'/celebration');await guest.page.waitForURL(origin+'/');assert.equal(await guest.page.locator('.birthday-experience').count(),0);await collect(guest.page);
  });
  await check('browser logout and private route redirect',async()=>{await page.goto(origin+'/account/password');await page.getByRole('button',{name:'退出登录',exact:true}).click();await page.waitForURL(origin+'/login');await settled(page);await page.goto(origin+'/collection');await page.waitForURL(origin+'/login');await visible(page.getByRole('heading',{name:'时光之门'}));await collect(page)});
  }finally{await context.close();await guest.context.close()}
