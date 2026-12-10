@@ -5,9 +5,9 @@ The existing scene planner defines 106 theme slots, not 106 mandatory files. 45 
 | Group | Slots | Priority |
 |---|---:|---|
 | 小猫完整立绘与部件 | 10 | A |
-| 暖宝公仔完整立绘与部件 | 9 | A |
+| 小妍公仔完整立绘与部件 | 9 | A |
 | 小猫换装 | 9 | B |
-| 暖宝公仔换装 | 9 | B |
+| 小妍公仔换装 | 9 | B |
 | 小屋家具 | 8 | B |
 | 默认陪伴与生日共用场景 | 2 | A |
 | 生日七幕 | 7 | A |
